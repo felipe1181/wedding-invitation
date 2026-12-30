@@ -155,9 +155,11 @@ textarea{width:100%;padding:12px;border:1px solid #A9BBCB;background:#fff;font-s
 .extra button{align-self:flex-start;height:44px;padding:0 16px;border:1px solid #33587F;border-radius:3px;background:#FFFDF8;font-size:17px}
 
 /* photo and verses */
-.photo-row{display:flex;align-items:flex-end;gap:20px}
-.photo-row img{flex:none;width:120px;height:207px;object-fit:cover;border:3px solid #fff;border-radius:63px 63px 0 0;box-shadow:0 0 0 1px #C9A867}
-.photo-row form{flex:1;min-width:0}
+.photo-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 20px}
+.photo-row figure{margin:0;font-size:16px;font-style:italic;color:#4A6179}
+.photo-row img{display:block;height:150px;object-fit:cover;border-radius:3px}
+.phone img{width:112px}.computer img{width:176px}
+.photo-row form{flex:1 1 200px;min-width:0}
 .box input[type="range"]{height:44px;padding:0;accent-color:#33587F}
 .box .verse{display:flex;flex-direction:column;gap:10px;padding-top:18px;border-top:1px solid #DDE4EA}
 .box .verse form{gap:12px}

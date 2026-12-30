@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
-	"strings"
 )
 
 type invitationPage struct {
@@ -27,8 +26,7 @@ type invitationPage struct {
 	Photo, PhotoFocus                      string
 	Verses                                 [verseSlots][]verse
 	Open                                   bool
-	Reminder                               string // the deadline on the first screen, for who has not answered
-	Soon                                   bool
+	Soon                                   bool // the deadline is near and there are answers missing
 	Deadline, Remaining                    string
 
 	Step      string // "form", "thanks" or "closed"
@@ -115,13 +113,7 @@ func (s *server) invitationPage(c settings, verses []verse, g group) invitationP
 	} else if answered {
 		p.Step = "thanks"
 	}
-	if p.Step == "form" && len(g.Guests) > 0 {
-		day, _, _ := strings.Cut(d.Text, " de 2") // the year is already next to the wedding date
-		p.Reminder, p.Soon = "Confirme sua presença até "+day, d.Soon
-		if d.Soon {
-			p.Reminder = d.Remaining + " para confirmar"
-		}
-	}
+	p.Soon = d.Soon && p.Step == "form"
 	return p
 }
 

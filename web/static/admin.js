@@ -154,7 +154,7 @@
     if (details) details.open = false; // the closed line shows the saved message
   });
   document.addEventListener('input', (e) => {
-    if (e.target.id === 'photo-focus') $('photo-preview').style.objectPosition = e.target.value + '% ' + e.target.value + '%';
+    if (e.target.id === 'photo-focus') for (const img of document.querySelectorAll('.photo-preview')) img.style.objectPosition = e.target.value + '% ' + e.target.value + '%';
   });
   document.addEventListener('change', (e) => {
     const form = e.target.form; // also finds fields placed outside their form

@@ -34,8 +34,7 @@
 <div class="e1" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 20px">
 <svg width="66" height="86" viewBox="0 0 66 86" fill="none" stroke="#2F4B69" aria-hidden="true"><ellipse cx="33" cy="43" rx="31.5" ry="41.5"></ellipse><ellipse cx="33" cy="43" rx="28" ry="38" stroke-width=".8"></ellipse><path d="M33 68C33 52 34 40 36 22M34 54c-7-2-12-8-14-16M34 58c7-3 11-8 13-15"></path><g fill="#6E93B4" stroke="none"><path d="M36 22c-4-4-3-9 1-12 3 4 3 9-1 12zM35 34c-6-1-8-5-7-10 5 1 8 5 7 10zM35 34c5-2 9-6 8-11-5 2-8 6-8 11zM20 38c-5-1-7-5-6-9 5 1 7 4 6 9zM26 48c-6 1-9-1-11-5 5-2 9 0 11 5zM25 46c0-5 1-8 5-10 2 4 0 8-5 10zM47 43c-3-4-1-8 2-10 3 3 2 7-2 10zM42 51c5 1 9 0 11-4-5-2-9 0-11 4zM41 53c0-5-1-8-5-10-1 4 0 8 5 10z"></path></g></svg>
 <div style="display: flex; flex-direction: column; gap: 4px">
-<p style="margin: 0; font-size: 15px; letter-spacing: .16em; text-transform: uppercase">Junto das nossas famílias</p>
-<p style="margin: 0; font-size: 18px; font-style: italic">{{with .Person}}<strong style="font-weight: 500; font-style: normal">{{.}}</strong>, {{end}}convidamos você para o casamento de</p>
+<p style="margin: 0; font-size: 18px; font-style: italic; text-wrap: balance">Convidamos você para a celebração do matrimônio&nbsp;de</p>
 </div>
 </div>
 <h1 class="names" style="position: relative; margin: 14px 0 0; font-weight: 400; font-family: 'Pinyon Script', 'Snell Roundhand', cursive; font-size: var(--names, 80px); line-height: 1.02; color: #33587F">
@@ -49,7 +48,6 @@
 <p style="margin: 0; display: flex; flex-direction: column; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; line-height: 1.25"><span>{{.Month}}</span><span style="font-size: 46px; letter-spacing: .02em; line-height: 1; color: #33587F">{{.Day}}</span><span>{{.Year}}</span></p>
 <p style="margin: 0; padding: 9px 0; border-top: 1px solid #7E9AB3; border-bottom: 1px solid #7E9AB3; font-size: 14px; letter-spacing: .08em; text-transform: uppercase">{{.Time}}</p>
 </div>
-{{if .Reminder}}<a id="reminder"{{if .Soon}} class="soon"{{end}} href="#presenca">{{.Reminder}}</a>{{end}}
 <div style="display: flex; flex-direction: column; align-items: center; gap: 1px">
 <p style="margin: 0; font-size: 18px; letter-spacing: .1em; text-transform: uppercase">{{.Ceremony}}</p>
 {{with .CeremonyAddress}}<p class="address">{{.}}</p>{{end}}
@@ -57,7 +55,7 @@
 <a class="see-map" href="{{.CeremonyMap}}" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; min-height: 44px; font-size: 17px; text-underline-offset: 4px">Ver no mapa</a>
 </div>
 <div class="map map-side">
-<div class="map-frame"><svg width="34" height="44" viewBox="0 0 34 44" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M17 42C7 28 2 23 2 16a15 15 0 0 1 30 0c0 7-5 12-15 26z"></path><circle cx="17" cy="16" r="5"></circle></svg><iframe data-src="{{.CeremonyEmbed}}" title="Mapa do local da cerimônia" referrerpolicy="no-referrer" allowfullscreen></iframe></div>
+{{template "map" .CeremonyEmbed}}
 <a href="{{.CeremonyMap}}" target="_blank" rel="noopener noreferrer">Abrir no Google Maps</a>
 </div>
 </div>
@@ -70,20 +68,19 @@
 </section>
 {{end}}<section class="map-strip" id="mapa" aria-label="Mapa do local da cerimônia">
 <div class="map map-below">
-<div class="map-frame"><svg width="34" height="44" viewBox="0 0 34 44" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M17 42C7 28 2 23 2 16a15 15 0 0 1 30 0c0 7-5 12-15 26z"></path><circle cx="17" cy="16" r="5"></circle></svg><iframe data-src="{{.CeremonyEmbed}}" title="Mapa do local da cerimônia" referrerpolicy="no-referrer" allowfullscreen></iframe></div>
+{{template "map" .CeremonyEmbed}}
 <a href="{{.CeremonyMap}}" target="_blank" rel="noopener noreferrer">Abrir no Google Maps</a>
 </div>
 </section>
-{{if or .Photo (index .Verses 0)}}<section class="couple{{if not .Photo}} words{{end}}"{{if .Photo}} aria-label="Foto dos noivos"{{end}}>
-{{if .Photo}}<div class="arch"><div class="arch-photo"><img src="{{.Photo}}" alt="{{.Bride}} e {{.Groom}}" decoding="async" style="object-position: {{.PhotoFocus}}% {{.PhotoFocus}}%"></div>
-{{template "arch"}}
-<img class="arch-flowers" src="{{asset "img/blue-flowers.webp"}}" alt=""><img class="arch-flowers right" src="{{asset "img/blue-flowers.webp"}}" alt="">
-</div>{{end}}
+{{if .Photo}}<section class="portrait" aria-label="Foto dos noivos">
+<div class="portrait-photo"><img src="{{.Photo}}" alt="{{.Bride}} e {{.Groom}}" decoding="async" style="object-position: {{.PhotoFocus}}% {{.PhotoFocus}}%"></div>
+{{template "torn"}}
 {{with index .Verses 0}}<div class="verses">{{template "verses" .}}</div>{{end}}
 </section>
-{{end}}<section class="sec s2" style="position: relative; zoom: var(--z, 1); min-height: var(--alt, 844px); box-sizing: border-box; padding: 84px 38px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: #34516F; color: #F8F3E8">
+{{else}}{{with index .Verses 0}}<section class="couple"><div class="verses">{{template "verses" .}}</div></section>
+{{end}}{{end}}<section class="sec s2" style="position: relative; zoom: var(--z, 1); min-height: var(--alt, 844px); box-sizing: border-box; padding: 84px 38px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: #34516F; color: #F8F3E8">
 <div class="lining" aria-hidden="true" style="position: absolute; inset: 0; opacity: .34"></div>
-<svg class="torn" width="100%" height="26" viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; top: -1px; filter: drop-shadow(0 3px 4px rgba(15,30,48,.35))"><path fill="#F5F1EA" d="M0 0H390V14L379 17 366 12 352 18 339 15 325 20 309 13 296 16 281 11 268 17 251 21 238 15 222 18 207 12 191 15 178 21 163 17 149 19 133 12 119 16 104 13 91 20 76 16 61 18 47 12 32 17 18 14 8 19 0 15Z"></path></svg>
+{{template "torn"}}
 <svg class="torn" width="100%" height="26" viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; bottom: -1px; filter: drop-shadow(0 -3px 4px rgba(15,30,48,.3))"><path fill="#F5F1EA" d="M0 26H390V11L377 14 362 8 349 12 334 6 318 13 305 10 290 15 274 9 261 12 246 5 231 10 217 14 201 9 187 12 170 6 156 11 143 9 128 14 112 7 98 12 83 9 68 13 52 6 39 11 24 8 11 13 0 9Z"></path></svg>
 <div class="reveal cx2" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 42px 22px; border: 1px solid rgba(240,204,128,.6); background: rgba(45,72,101,.9)">
 <svg class="a1" width="104" height="92" viewBox="0 0 104 92" fill="none" stroke="#F0CC80" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(14 34 50)"><path d="M22 14h24c1 20-3 32-12 34-9-2-13-14-12-34zM34 48v28M24 78c6-3 14-3 20 0z"></path><path d="M22.500 26h23c-1 12-5 19-11.500 20.500C27.500 45 23.500 38 22.500 26z" fill="#F0CC80" fill-opacity=".35" stroke="none"></path></g><g transform="rotate(-14 70 50)"><path d="M58 14h24c1 20-3 32-12 34-9-2-13-14-12-34zM70 48v28M60 78c6-3 14-3 20 0z"></path><path d="M58.500 26h23c-1 12-5 19-11.500 20.500C63.500 45 59.500 38 58.500 26z" fill="#F0CC80" fill-opacity=".35" stroke="none"></path></g><path d="M52 2v7M41 5l3 6M63 5l-3 6"></path></svg>
@@ -96,13 +93,13 @@
 <div class="a5" style="display: flex; flex-direction: column; align-items: center; gap: 14px">
 <p style="margin: 0; font-size: 18px; letter-spacing: .1em; text-transform: uppercase">{{.Reception}}<br>{{with .ReceptionAddress}}<span class="address">{{.}}</span>{{end}}<span style="letter-spacing: 0; text-transform: none; font-style: italic">{{.City}}</span></p>
 <div class="map map-card">
-<div class="map-frame"><svg width="34" height="44" viewBox="0 0 34 44" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M17 42C7 28 2 23 2 16a15 15 0 0 1 30 0c0 7-5 12-15 26z"></path><circle cx="17" cy="16" r="5"></circle></svg><iframe data-src="{{.ReceptionEmbed}}" title="Mapa do local da recepção" referrerpolicy="no-referrer" allowfullscreen></iframe></div>
+{{template "map" .ReceptionEmbed}}
 <a href="{{.ReceptionMap}}" target="_blank" rel="noopener noreferrer">Abrir no Google Maps</a>
 </div>
 </div>
 </div>
 </section>
-{{with index .Verses 1}}<section class="couple words"><div class="verses">{{template "verses" .}}</div></section>
+{{with index .Verses 1}}<section class="couple"><div class="verses">{{template "verses" .}}</div></section>
 {{end}}<section class="sec s3" style="position: relative; zoom: var(--z, 1); min-height: var(--alt, 844px); box-sizing: border-box; padding: 64px 36px 70px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center">
 <div class="sunflower-wrap" aria-hidden="true" style="position: absolute; left: -78px; top: 60px; width: 250px; height: 388px; pointer-events: none"><img class="sunflower" src="{{asset "img/sunflower-faded.webp"}}" alt="" style="position: absolute; left: -16px; top: -10px; width: 283px; max-width: none; opacity: 0.075; transform-origin: 54.7% 97%; animation-delay: -8.1s; animation-duration: 20.2s"></div>
 <div class="sunflower-wrap" aria-hidden="true" style="position: absolute; right: -76px; bottom: -70px; width: 270px; height: 419px; pointer-events: none; transform: scaleX(-1)"><img class="sunflower" src="{{asset "img/sunflower.webp"}}" alt="" style="position: absolute; left: -18px; top: -11px; width: 306px; max-width: none; opacity: 0.09; transform-origin: 54.7% 97%; animation-delay: -2.2s; animation-duration: 21.5s"></div>
@@ -118,7 +115,7 @@
 <p style="margin: 0; font-size: 19px; text-wrap: pretty">{{.CityName}} é muito quente. Prefira tecidos leves e que respirem.</p>
 </div>
 </section>
-{{with index .Verses 2}}<section class="couple words last"><div class="verses">{{template "verses" .}}</div></section>
+{{with index .Verses 2}}<section class="couple last"><div class="verses">{{template "verses" .}}</div></section>
 {{end}}<section id="presenca" class="sec s4" style="position: relative; zoom: var(--z, 1); min-height: var(--alt, 844px); box-sizing: border-box; padding: 74px 28px 236px; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; border-top: 1px solid rgba(47,75,105,.2)">
 <div class="sunflower-wrap" aria-hidden="true" style="position: absolute; right: -66px; top: 24px; width: 230px; height: 357px; pointer-events: none; transform: scaleX(-1)"><img class="sunflower" src="{{asset "img/sunflower-faded.webp"}}" alt="" style="position: absolute; left: -15px; top: -9px; width: 260px; max-width: none; opacity: 0.075; transform-origin: 54.7% 97%; animation-delay: -5.4s; animation-duration: 22.8s"></div>
 <div class="sunflower-wrap" aria-hidden="true" style="position: absolute; left: -70px; top: 290px; width: 236px; height: 366px; pointer-events: none"><img class="sunflower" src="{{asset "img/sunflower-faded.webp"}}" alt="" style="position: absolute; left: -16px; top: -9px; width: 267px; max-width: none; opacity: 0.07; transform-origin: 54.7% 97%; animation-delay: -13.5s; animation-duration: 24.1s"></div>
@@ -126,7 +123,7 @@
 <img class="fc" src="{{asset "img/blue-flowers.webp"}}" alt="" style="position: absolute; right: -46px; bottom: -40px; width: 186px; transform: rotate(180deg)">
 <div class="tp" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px">
 <h2 style="margin: 0; font-weight: 400; font-family: 'Pinyon Script', 'Snell Roundhand', cursive; font-size: 53px; line-height: 1; color: #33587F">Sua presença</h2>
-{{if .Open}}<p style="margin: 0; font-size: 19px">Confirme até <strong style="font-weight: 600">{{.Deadline}}</strong><br><span style="font-style: italic; color: #4A6179">{{.Remaining}}</span></p>{{end}}
+{{if .Open}}<p style="margin: 0; font-size: 19px">Confirme até <strong style="font-weight: 600">{{.Deadline}}</strong><br><span class="remaining{{if .Soon}} soon{{end}}">{{.Remaining}}</span></p>{{end}}
 </div>
 {{template "rsvp" .}}
 <button class="fe" id="reseal" type="button" style="position: relative; min-height: 44px; padding: 0 14px; border: 0; background: rgba(246,242,235,.85); color: #2F4B69; font-size: 17px; font-style: italic; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Ver a carta se abrir de novo</button>
@@ -152,3 +149,5 @@
 </html>
 {{define "verses"}}{{range .}}<blockquote class="verse {{.Align}}"><p>“{{.Text}}”</p>{{with .Ref}}<cite>{{.}}</cite>{{end}}</blockquote>
 {{end}}{{end}}
+{{define "map"}}<div class="map-frame" data-map="{{.}}"><svg width="34" height="44" viewBox="0 0 34 44" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M17 42C7 28 2 23 2 16a15 15 0 0 1 30 0c0 7-5 12-15 26z"></path><circle cx="17" cy="16" r="5"></circle></svg><button type="button" class="map-open" hidden><span>Toque para ver o mapa</span></button></div>{{end}}
+{{define "torn"}}<svg class="torn" width="100%" height="26" viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; top: -1px; filter: drop-shadow(0 3px 4px rgba(15,30,48,.35))"><path fill="#F5F1EA" d="M0 0H390V14L379 17 366 12 352 18 339 15 325 20 309 13 296 16 281 11 268 17 251 21 238 15 222 18 207 12 191 15 178 21 163 17 149 19 133 12 119 16 104 13 91 20 76 16 61 18 47 12 32 17 18 14 8 19 0 15Z"></path></svg>{{end}}

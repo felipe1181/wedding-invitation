@@ -53,7 +53,7 @@ func (s *server) replacePhoto(w http.ResponseWriter, r *http.Request, file strin
 	s.uploadDone(w, r, old, file, err)
 }
 
-// focusPhoto chooses which part of the picture shows when the arch crops it.
+// focusPhoto chooses which part of the picture shows when the screen crops it.
 func (s *server) focusPhoto(w http.ResponseWriter, r *http.Request) {
 	if n, err := strconv.Atoi(r.PostFormValue("focus")); err == nil && n >= 0 && n <= 100 {
 		if err := s.store.SetPhotoFocus(r.Context(), n); err != nil {

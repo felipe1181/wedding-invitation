@@ -644,16 +644,17 @@ func TestDeadlineReminder(t *testing.T) {
 	h := start(t, nil)
 	g := h.family("A", "Ana")
 	page := func() string { _, body := h.do(client(), "GET", "/i/"+g.Token, nil); return body }
+	const highlight = `class="remaining soon"`
 	h.app.now = func() time.Time { return time.Date(2027, 6, 1, 12, 0, 0, 0, brazil) }
-	if body := page(); !strings.Contains(body, ">Confirme sua presença até 15 de julho<") || strings.Contains(body, `class="soon"`) {
+	if body := page(); !strings.Contains(body, "15 de julho de 2027") || strings.Contains(body, highlight) {
 		t.Error("far from the deadline")
 	}
 	h.app.now = func() time.Time { return time.Date(2027, 7, 12, 12, 0, 0, 0, brazil) }
-	if body := page(); !strings.Contains(body, `class="soon" href="#presenca">Faltam 3 dias para confirmar<`) {
+	if body := page(); !strings.Contains(body, highlight+">Faltam 3 dias<") {
 		t.Error("near the deadline")
 	}
 	h.do(client(), "POST", "/i/"+g.Token, url.Values{key("answer", g.Guests[0].ID): {"no"}})
-	if strings.Contains(page(), `id="reminder"`) {
-		t.Error("reminder shown to who has answered")
+	if strings.Contains(page(), highlight) {
+		t.Error("highlight shown to who has answered")
 	}
 }

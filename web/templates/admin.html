@@ -110,16 +110,17 @@
 <div class="box">
 <h2>Prazo para confirmar presença</h2>
 <label class="lg">Data limite<input type="date" name="deadline" form="settings-form" value="{{.Settings.Deadline}}" required></label>
-<p>Aparece logo na primeira tela do convite e, nos últimos 15 dias, ganha destaque para quem ainda não respondeu. As pessoas podem mudar de ideia até o fim desse dia. Depois, o convite avisa que o prazo acabou, e quem não respondeu fica na sua lista como “Sem resposta”.</p>
+<p>Aparece na parte de confirmação do convite e ganha destaque nos últimos 15 dias. As pessoas podem mudar de ideia até o fim desse dia. Depois, o convite avisa que o prazo acabou, e quem não respondeu fica na sua lista como “Sem resposta”.</p>
 </div>
 <div class="box" id="photo" data-live>
 <h2>Foto dos noivos</h2>
 {{if .PhotoError}}<p role="alert" class="alert">{{.PhotoError}}</p>{{end}}
 {{if .Settings.Photo}}<div class="photo-row">
-<img id="photo-preview" src="/photo/{{.Settings.Photo}}" alt="Foto que aparece no convite" style="object-position: {{.Settings.PhotoFocus}}% {{.Settings.PhotoFocus}}%">
+<figure class="phone"><img class="photo-preview" src="/photo/{{.Settings.Photo}}" alt="Corte da foto no celular" style="object-position: {{.Settings.PhotoFocus}}% {{.Settings.PhotoFocus}}%"><figcaption>No celular</figcaption></figure>
+<figure class="computer"><img class="photo-preview" src="/photo/{{.Settings.Photo}}" alt="Corte da foto no computador" style="object-position: {{.Settings.PhotoFocus}}% {{.Settings.PhotoFocus}}%"><figcaption>No computador</figcaption></figure>
 <form method="post" action="/admin/photo/focus" data-swap data-auto>
 <label>Ajustar o corte<input type="range" name="focus" id="photo-focus" min="0" max="100" step="5" value="{{.Settings.PhotoFocus}}"></label>
-<p>Arraste até o rosto de vocês ficar bem no arco.</p>
+<p>Arraste até os rostos de vocês aparecerem bem nos dois.</p>
 <noscript><button type="submit" class="primary">Salvar</button></noscript>
 </form>
 </div>{{end}}
@@ -127,7 +128,7 @@
 <label>{{if .Settings.Photo}}Trocar a foto{{else}}Escolher a foto{{end}}<input type="file" name="photo" id="photo-file" accept="image/*" data-side="{{.MaxPhotoSide}}" required></label>
 <p role="status" class="saved"></p>
 </form>
-<p>A foto aparece dentro de um arco, logo antes da recepção. Ela é reduzida e convertida para WebP no envio. Fotos em pé ficam melhores.</p>
+<p>A foto vira o fundo de uma parte do convite, logo antes da recepção, com o primeiro versículo por cima. Ela é reduzida e convertida para WebP no envio. Fotos em pé ficam melhores.</p>
 {{if .Settings.Photo}}<form method="post" action="/admin/photo/delete" data-swap><button type="submit" class="link">Remover a foto</button></form>{{end}}
 </div>
 <div class="box" id="music" data-live>

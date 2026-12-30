@@ -60,7 +60,7 @@ func newServer(cfg config, st *store) (*server, error) {
 	}
 	funcs := template.FuncMap{"asset": func(name string) string { return "/static/" + name + "?v=" + s.assets[name] }}
 	for page, files := range map[string][]string{
-		"invitation": {"invitation.html", "arch.html", "rsvp.html"},
+		"invitation": {"invitation.html", "rsvp.html"},
 		"message":    {"message.html"},
 		"login":      {"login.html"},
 		"admin":      {"admin.html"},

@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS settings (
 	music_start TEXT NOT NULL DEFAULT '0', -- second where the music starts
 	music_loop TEXT NOT NULL DEFAULT '1',
 	photo      TEXT NOT NULL DEFAULT '', -- file name in the data folder
-	photo_focus TEXT NOT NULL DEFAULT '50' -- percentage: the part that shows when the arch crops it
+	photo_focus TEXT NOT NULL DEFAULT '50' -- percentage: the part that shows when the photo is cropped
 );
 INSERT OR IGNORE INTO settings (id) VALUES (1);
 CREATE TABLE IF NOT EXISTS verses (

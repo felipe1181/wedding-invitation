@@ -16,7 +16,7 @@
 
   let phase = 'closed', cover = null, geometry = null, images = null, petals = [];
   let requested = '', sceneReady = false, ready = Promise.reject(), start = null, raf = 0;
-  let pageReady = false, beam = null, veil = null, veilScale = 1, opening = false, skipTimer = 0, endTimer = 0;
+  let beam = null, veil = null, veilScale = 1, opening = false, skipTimer = 0, endTimer = 0;
   ready.catch(() => {});
 
   const px = (n) => n.toFixed(1) + 'px';
@@ -30,17 +30,49 @@
     if (next !== 'opening') skip.hidden = true;
   }
 
-  // Maps start loading as soon as the page is ready, still behind the sealed letter. Only the visible ones load.
-  function loadMaps() {
-    if (!pageReady) return;
-    for (const frame of root.querySelectorAll('iframe[data-src]')) {
-      if (!frame.offsetParent) continue;
-      const show = () => frame.parentElement.classList.add('loaded');
-      // Google draws the map shortly after the frame loads; the pin stays until then.
-      frame.addEventListener('load', () => setTimeout(show, 700), { once: true });
-      setTimeout(show, 15000);
-      frame.src = frame.dataset.src;
-      frame.removeAttribute('data-src');
+  // Google Maps is heavy, so at most the maps near the screen exist at a time. On Android the system may
+  // kill a map to free memory, and Chrome then shows a broken frame that this page cannot detect. There a
+  // map only loads when tapped, and every map is removed while the page is in the background.
+  const android = /Android/i.test(navigator.userAgent), near = new Set();
+
+  function addMap(box) {
+    if (box.querySelector('iframe') || document.hidden) return;
+    const frame = document.createElement('iframe');
+    frame.title = 'Mapa do local'; frame.referrerPolicy = 'no-referrer'; frame.allowFullscreen = true;
+    box.classList.add('loading');
+    // Google draws the map shortly after the frame loads; the pin stays until then.
+    frame.addEventListener('load', () => setTimeout(() => { if (frame.isConnected) box.classList.add('loaded'); }, 700), { once: true });
+    frame.src = box.dataset.map;
+    box.append(frame);
+    box.querySelector('.map-open').hidden = true;
+  }
+
+  function removeMap(box) {
+    const frame = box.querySelector('iframe');
+    if (frame) frame.remove();
+    box.classList.remove('loading', 'loaded');
+    box.querySelector('.map-open').hidden = !android;
+  }
+
+  const boxes = [...root.querySelectorAll('.map-frame')];
+  for (const box of boxes) {
+    removeMap(box);
+    box.querySelector('.map-open').addEventListener('click', () => addMap(box));
+  }
+
+  // The maps start loading when the page is ready, still behind the sealed letter.
+  function watchMaps() {
+    const observer = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) { near.add(target); if (!android) addMap(target); } else { near.delete(target); removeMap(target); }
+      }
+    }, { root: scroller, rootMargin: '150% 0px' });
+    boxes.forEach((box) => observer.observe(box));
+    if (matchMedia('(pointer: coarse)').matches) {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) boxes.forEach(removeMap);
+        else if (!android) near.forEach(addMap);
+      });
     }
   }
 
@@ -52,7 +84,7 @@
     Promise.race([
       Promise.allSettled([...wanted, fonts, ready, image('paper.jpg')]),
       new Promise((ok) => setTimeout(ok, 6000)),
-    ]).then(() => { measure(); $('loader').classList.add('done'); pageReady = true; loadMaps(); if (music) music.preload = 'auto'; });
+    ]).then(() => { measure(); $('loader').classList.add('done'); watchMaps(); if (music) music.preload = 'auto'; });
   }
 
   // Measures the real space and picks mobile, portrait tablet or landscape.
@@ -72,7 +104,6 @@
     cover.d = w / vw;
     placeStill(mode, G, c);
     if (phase !== 'open') load(mode);
-    loadMaps();
   }
 
   // Makes the whole first section fit in the first view, with the names as large as possible up to
@@ -287,6 +318,9 @@
   function finish() {
     clearTimeout(skipTimer); clearTimeout(endTimer); cancelAnimationFrame(raf);
     start = null; opening = false; setPhase('open');
+    // The scene takes a lot of memory and is only needed again if the letter is closed.
+    canvas.width = canvas.height = 0; images = veil = beam = null; sceneReady = false; requested = '';
+    for (const name of Object.keys(cache)) delete cache[name];
   }
 
   openButton.addEventListener('click', () => {
@@ -329,9 +363,6 @@
   $('next').addEventListener('click', () => scrollToSection(nextSection(), 'auto'));
   root.querySelector('.see-map').addEventListener('click', (e) => { e.preventDefault(); scrollToSection($('mapa'), 'auto'); });
 
-  const reminder = $('reminder');
-  if (reminder) reminder.addEventListener('click', (e) => { e.preventDefault(); scrollToSection($('presenca'), 'auto'); });
-
   function showError(form, text) {
     let box = form.querySelector('[data-client-error]');
     if (!box) {
@@ -350,7 +381,7 @@
     if (!next) throw new Error('unexpected response ' + res.status);
     $('rsvp').replaceWith(next);
     Turnstile.mount(next);
-    if (reminder && next.querySelector('.change')) reminder.hidden = true; // already answered
+    if (next.querySelector('.change')) for (const soon of root.querySelectorAll('.soon')) soon.classList.remove('soon'); // already answered
     scrollToSection($('presenca'), 'instant');
   }
 
