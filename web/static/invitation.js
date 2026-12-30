@@ -49,33 +49,32 @@
     if (phase !== 'open') load(mode);
   }
 
-  // Picks the largest size, up to the design's, that keeps the names and the date in the first view.
-  // The names come from the panel, so they can be long enough to wrap.
+  // Makes the whole first section fit in the first view, with the names as large as possible up to
+  // the design's size. The names come from the panel, so they can be long enough to wrap.
   function fitNames(mode, view) {
     const section = root.querySelector('.s1'), names = section.querySelector('.names');
-    const details = section.querySelector('.e3'), date = section.querySelector('.date');
     const lines = [names.querySelector('.name1'), names.querySelector('.name2')];
-    const largest = mode === 'd' ? 96 : 80, wrapped = mode === 'd' ? 70 : 80, comfortable = 56, smallest = 30;
-    const fits = (size, maxRows) => lines.every((l) => {
+    const largest = mode === 'd' ? 96 : 80, wrapped = mode === 'd' ? 70 : 80;
+    const fits = (size, maxRows) => section.offsetHeight <= view + 1 && lines.every((l) => {
       const rows = Math.round(l.offsetHeight / (size * 1.02));
       return l.scrollWidth <= l.clientWidth + 1 && rows <= maxRows && (rows === 1 || size <= wrapped);
-    }) && (mode === 'd' ? section.offsetHeight <= view + 1 : details.offsetTop + date.offsetHeight <= view - 28);
+    });
+    const setSize = (size) => root.style.setProperty('--names', size + 'px');
     const search = () => {
       // Two rows per name read better than three, unless the letters would get too small.
-      for (const [maxRows, floor] of [[2, 44], [9, smallest]]) {
+      for (const [maxRows, floor] of [[2, 44], [9, 30]]) {
         for (let size = largest; size >= floor; size -= 2) {
-          root.style.setProperty('--names', size + 'px');
+          setSize(size);
           if (fits(size, maxRows)) return size;
         }
       }
-      return smallest;
+      return 0;
     };
-    delete root.dataset.compact;
-    const size = search();
-    if (size >= comfortable) return;
-    // On short screens the emblem gives up some room, but only when that makes the names larger.
-    root.dataset.compact = mode === 'd' ? 'd' : 'm';
-    if (search() <= size) { delete root.dataset.compact; search(); }
+    // Level 1 tightens the spacing and level 2 also drops the emblem. Use the first level that is good enough.
+    const sizes = [0, 1, 2].map((level) => { root.dataset.compact = level; return search(); });
+    const level = sizes.findIndex((size) => size >= Math.max(...sizes) * .9);
+    root.dataset.compact = sizes[level] ? level : 2;
+    setSize(sizes[level] || 30);
   }
 
   // Static envelope shown while the canvas images are loading.
