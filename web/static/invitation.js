@@ -39,6 +39,7 @@
     root.style.setProperty('--z', z.toFixed(4));
     root.style.setProperty('--alt', (vh / z).toFixed(2) + 'px');
     root.dataset.mode = mode;
+    fitNames(mode, vh / z);
     const G = FORMATS[mode], c = Math.max(vw / G.W, vh / G.H);
     cover = { c, x: (vw - G.W * c) / 2, y: (vh - G.H * c) / 2, vw, vh };
     const d = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3.4e6 / (vw * vh))), w = Math.round(vw * d), h = Math.round(vh * d);
@@ -46,6 +47,35 @@
     cover.d = w / vw;
     placeStill(mode, G, c);
     if (phase !== 'open') load(mode);
+  }
+
+  // Picks the largest size, up to the design's, that keeps the names and the date in the first view.
+  // The names come from the panel, so they can be long enough to wrap.
+  function fitNames(mode, view) {
+    const section = root.querySelector('.s1'), names = section.querySelector('.names');
+    const details = section.querySelector('.e3'), date = section.querySelector('.date');
+    const lines = [names.querySelector('.name1'), names.querySelector('.name2')];
+    const largest = mode === 'd' ? 96 : 80, wrapped = mode === 'd' ? 70 : 80, comfortable = 56, smallest = 30;
+    const fits = (size, maxRows) => lines.every((l) => {
+      const rows = Math.round(l.offsetHeight / (size * 1.02));
+      return l.scrollWidth <= l.clientWidth + 1 && rows <= maxRows && (rows === 1 || size <= wrapped);
+    }) && (mode === 'd' ? section.offsetHeight <= view + 1 : details.offsetTop + date.offsetHeight <= view - 28);
+    const search = () => {
+      // Two rows per name read better than three, unless the letters would get too small.
+      for (const [maxRows, floor] of [[2, 44], [9, smallest]]) {
+        for (let size = largest; size >= floor; size -= 2) {
+          root.style.setProperty('--names', size + 'px');
+          if (fits(size, maxRows)) return size;
+        }
+      }
+      return smallest;
+    };
+    delete root.dataset.compact;
+    const size = search();
+    if (size >= comfortable) return;
+    // On short screens the emblem gives up some room, but only when that makes the names larger.
+    root.dataset.compact = mode === 'd' ? 'd' : 'm';
+    if (search() <= size) { delete root.dataset.compact; search(); }
   }
 
   // Static envelope shown while the canvas images are loading.
@@ -209,6 +239,7 @@
   try { new ResizeObserver(measure).observe(root); } catch (e) { addEventListener('resize', measure); }
   setPhase('closed');
   measure();
+  if (document.fonts) document.fonts.ready.then(measure);
 
   // ---------- RSVP: the server renders every step, this only swaps the fragment in place ----------
   const FAILED = 'Não conseguimos enviar agora. Confira a internet e tente de novo.';

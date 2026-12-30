@@ -36,13 +36,13 @@
 <p style="margin: 0; font-size: 18px; font-style: italic">convidamos você para o casamento de</p>
 </div>
 </div>
-<h1 class="names" style="position: relative; margin: 14px 0 0; font-weight: 400; font-family: 'Pinyon Script', 'Snell Roundhand', cursive; font-size: 80px; line-height: 1.02; color: #33587F">
+<h1 class="names" style="position: relative; margin: 14px 0 0; font-weight: 400; font-family: 'Pinyon Script', 'Snell Roundhand', cursive; font-size: var(--names, 80px); line-height: 1.02; color: #33587F">
 <span class="name1" style="display: block; padding: 0 10px">{{.Bride}}</span>
 <span class="e2" style="display: flex; align-items: center; justify-content: center; gap: 16px; font-family: 'EB Garamond', serif; font-style: italic; font-size: 25px; line-height: 1.5; color: #2F4B69"><span style="width: 62px; height: 1px; background: #7E9AB3"></span>e<span style="width: 62px; height: 1px; background: #7E9AB3"></span></span>
 <span class="name2" style="display: block; padding: 0 10px">{{.Groom}}</span>
 </h1>
 <div class="e3" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 28px; margin-top: 30px">
-<div style="display: grid; grid-template-columns: 104px 98px 104px; align-items: center">
+<div class="date" style="display: grid; grid-template-columns: 104px 98px 104px; align-items: center">
 <p style="margin: 0; padding: 9px 0; border-top: 1px solid #7E9AB3; border-bottom: 1px solid #7E9AB3; font-size: 14px; letter-spacing: .08em; text-transform: uppercase">{{.Weekday}}</p>
 <p style="margin: 0; display: flex; flex-direction: column; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; line-height: 1.25"><span>{{.Month}}</span><span style="font-size: 46px; letter-spacing: .02em; line-height: 1; color: #33587F">{{.Day}}</span><span>{{.Year}}</span></p>
 <p style="margin: 0; padding: 9px 0; border-top: 1px solid #7E9AB3; border-bottom: 1px solid #7E9AB3; font-size: 14px; letter-spacing: .08em; text-transform: uppercase">{{.Time}}</p>
