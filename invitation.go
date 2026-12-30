@@ -68,6 +68,9 @@ func (s *server) invitationPage(c settings, g group) invitationPage {
 	if c.Bride != "" && c.Groom != "" {
 		p.Title = "Casamento de " + c.Bride + " e " + c.Groom
 	}
+	if c.ReceptionTime != "" {
+		p.ShortDate = "No mesmo dia da cerimônia"
+	}
 	if t, ok := parseDate(c.Date); ok {
 		p.Weekday = trimWeekday(weekdays[t.Weekday()])
 		p.Month, p.Day, p.Year = months[t.Month()-1], t.Format("02"), strconv.Itoa(t.Year())
@@ -75,7 +78,8 @@ func (s *server) invitationPage(c settings, g group) invitationPage {
 	}
 	if v, ok := clock(c.Time, 0); ok {
 		p.Time = "Às " + v
-		v, _ = clock(c.Time, 2)
+	}
+	if v, ok := c.ReceptionClock(); ok {
 		p.ReceptionTime = "Às " + v
 	}
 	answered := len(g.Guests) > 0

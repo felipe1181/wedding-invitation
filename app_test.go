@@ -366,7 +366,27 @@ func TestTurnstileConfig(t *testing.T) {
 	}
 }
 
-func TestOldDatabaseGetsCity(t *testing.T) {
+func TestReceptionTime(t *testing.T) {
+	h := start(t, nil)
+	c, g := h.admin(), h.family("A", "Ana")
+	for _, x := range []struct {
+		form url.Values
+		want string
+	}{
+		{url.Values{"time": {"16:00"}}, "Às 18h00"},
+		{url.Values{"time": {"16:00"}, "reception_time": {"19:30"}}, "Às 19h30"},
+		{url.Values{"time": {"17:00"}}, "Às 19h30"},
+		{url.Values{"time": {"17:00"}, "reception_time": {"garbage"}}, "Às 19h30"},
+		{url.Values{"time": {"17:00"}, "reception_time": {""}}, "Às 19h00"},
+	} {
+		h.do(c, "POST", "/admin/settings", x.form)
+		if _, body := h.do(client(), "GET", "/i/"+g.Token, nil); !strings.Contains(body, x.want) {
+			t.Errorf("%v: invitation is missing %q", x.form, x.want)
+		}
+	}
+}
+
+func TestOldDatabaseUpgrade(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "old.db")
 	db, err := sql.Open("sqlite", "file:"+path)
 	if err != nil {
@@ -385,7 +405,7 @@ func TestOldDatabaseGetsCity(t *testing.T) {
 		}
 		c, err := st.Settings(context.Background())
 		st.Close()
-		if err != nil || c.Bride != "Helena" || c.Ceremony != "Capela" || c.City != "Juazeiro" {
+		if err != nil || c.Bride != "Helena" || c.Ceremony != "Capela" || c.City != "Juazeiro" || c.ReceptionTime != "" {
 			t.Fatalf("settings after upgrade: %+v, %v", c, err)
 		}
 	}

@@ -107,11 +107,12 @@
 <label>Dia do casamento<input type="date" name="date" value="{{.Settings.Date}}"></label>
 <label>Hora da cerimônia<input type="time" name="time" value="{{.Settings.Time}}"></label>
 </div>
+<label>Hora da recepção<input type="time" name="reception_time" value="{{.Settings.ReceptionTime}}"></label>
+<p id="reception-note" data-live>{{.ReceptionNote}}</p>
 <label>Cidade e estado<input type="text" name="city" value="{{.Settings.City}}" placeholder="Ex.: Juazeiro, BA" maxlength="120" autocomplete="off" required></label>
 <label>Local da cerimônia<input type="text" name="ceremony" value="{{.Settings.Ceremony}}" maxlength="120" autocomplete="off"></label>
 <label>Local da recepção<input type="text" name="reception" value="{{.Settings.Reception}}" maxlength="120" autocomplete="off"></label>
 <p>A cidade aparece no convite e, junto com o local, define o ponto no mapa.</p>
-<p id="reception-note" data-live>{{.ReceptionNote}}</p>
 <p id="saved" role="status" class="saved"></p>
 <noscript><button type="submit" class="primary">Salvar</button></noscript>
 </div>

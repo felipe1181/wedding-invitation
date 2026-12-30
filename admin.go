@@ -407,9 +407,12 @@ func (s *server) showSettings(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	p.ReceptionNote = "A hora da recepção é calculada sozinha: 2 horas depois da cerimônia."
-	if v, ok := clock(p.Settings.Time, 2); ok {
-		p.ReceptionNote = "A recepção começa às " + v + ", 2 horas depois da cerimônia."
+	p.ReceptionNote = "Se a hora da recepção ficar em branco, o convite mostra 2 horas depois da cerimônia."
+	if v, ok := p.Settings.ReceptionClock(); ok {
+		p.ReceptionNote = "O convite mostra a recepção às " + v + "."
+		if p.Settings.ReceptionTime == "" {
+			p.ReceptionNote = "O convite mostra a recepção às " + v + ", 2 horas depois da cerimônia. Para mudar, preencha a hora da recepção."
+		}
 	}
 	s.render(w, r, http.StatusOK, "admin", "", p)
 }
@@ -434,6 +437,13 @@ func (s *server) saveSettings(w http.ResponseWriter, r *http.Request) {
 		c.Time = ""
 	} else if _, ok := clock(v, 0); ok {
 		c.Time = v
+	}
+	if r.PostForm.Has("reception_time") { // a page opened before this field existed must not clear it
+		if v := r.PostFormValue("reception_time"); v == "" {
+			c.ReceptionTime = ""
+		} else if _, ok := clock(v, 0); ok {
+			c.ReceptionTime = v
+		}
 	}
 	if v := r.PostFormValue("deadline"); v != "" { // the deadline can change but never be empty
 		if _, ok := parseDate(v); ok {

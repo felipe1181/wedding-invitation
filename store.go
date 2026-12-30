@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS settings (
 	ceremony  TEXT NOT NULL DEFAULT '',
 	reception TEXT NOT NULL DEFAULT '',
 	deadline  TEXT NOT NULL DEFAULT '2027-07-15',
-	city      TEXT NOT NULL DEFAULT 'Juazeiro'
+	city      TEXT NOT NULL DEFAULT 'Juazeiro',
+	reception_time TEXT NOT NULL DEFAULT '' -- empty means 2 hours after the ceremony
 );
 INSERT OR IGNORE INTO settings (id) VALUES (1);
 CREATE TABLE IF NOT EXISTS groups (
@@ -65,7 +66,15 @@ const (
 )
 
 type settings struct {
-	Bride, Groom, Date, Time, City, Ceremony, Reception, Deadline string
+	Bride, Groom, Date, Time, ReceptionTime, City, Ceremony, Reception, Deadline string
+}
+
+// ReceptionClock returns the chosen reception time or, without one, 2 hours after the ceremony.
+func (c settings) ReceptionClock() (string, bool) {
+	if v, ok := clock(c.ReceptionTime, 0); ok {
+		return v, true
+	}
+	return clock(c.Time, 2)
 }
 
 type guest struct {
@@ -96,21 +105,28 @@ func openStore(path string) (*store, error) {
 		db.Close()
 		return nil, err
 	}
-	if err := addCity(db); err != nil {
+	if err := addColumns(db); err != nil {
 		db.Close()
 		return nil, err
 	}
 	return &store{db}, nil
 }
 
-// addCity upgrades databases created before the city could be edited.
-func addCity(db *sql.DB) error {
-	var n int
-	if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info('settings') WHERE name = 'city'`).Scan(&n); err != nil || n > 0 {
-		return err
+// addColumns upgrades databases created before these settings existed.
+func addColumns(db *sql.DB) error {
+	for _, c := range [][2]string{{"city", "'Juazeiro'"}, {"reception_time", "''"}} {
+		var n int
+		if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info('settings') WHERE name = ?`, c[0]).Scan(&n); err != nil {
+			return err
+		}
+		if n > 0 {
+			continue
+		}
+		if _, err := db.Exec(`ALTER TABLE settings ADD COLUMN ` + c[0] + ` TEXT NOT NULL DEFAULT ` + c[1]); err != nil {
+			return err
+		}
 	}
-	_, err := db.Exec(`ALTER TABLE settings ADD COLUMN city TEXT NOT NULL DEFAULT 'Juazeiro'`)
-	return err
+	return nil
 }
 
 func (s *store) Close() error                   { return s.db.Close() }
@@ -124,14 +140,14 @@ func newToken() string {
 }
 
 func (s *store) Settings(ctx context.Context) (c settings, err error) {
-	err = s.db.QueryRowContext(ctx, `SELECT bride, groom, date, time, city, ceremony, reception, deadline FROM settings WHERE id = 1`).
-		Scan(&c.Bride, &c.Groom, &c.Date, &c.Time, &c.City, &c.Ceremony, &c.Reception, &c.Deadline)
+	err = s.db.QueryRowContext(ctx, `SELECT bride, groom, date, time, reception_time, city, ceremony, reception, deadline FROM settings WHERE id = 1`).
+		Scan(&c.Bride, &c.Groom, &c.Date, &c.Time, &c.ReceptionTime, &c.City, &c.Ceremony, &c.Reception, &c.Deadline)
 	return
 }
 
 func (s *store) SaveSettings(ctx context.Context, c settings) error {
-	_, err := s.db.ExecContext(ctx, `UPDATE settings SET bride=?, groom=?, date=?, time=?, city=?, ceremony=?, reception=?, deadline=? WHERE id = 1`,
-		c.Bride, c.Groom, c.Date, c.Time, c.City, c.Ceremony, c.Reception, c.Deadline)
+	_, err := s.db.ExecContext(ctx, `UPDATE settings SET bride=?, groom=?, date=?, time=?, reception_time=?, city=?, ceremony=?, reception=?, deadline=? WHERE id = 1`,
+		c.Bride, c.Groom, c.Date, c.Time, c.ReceptionTime, c.City, c.Ceremony, c.Reception, c.Deadline)
 	return err
 }
 
