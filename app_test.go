@@ -5,6 +5,8 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"image"
+	"image/jpeg"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -451,14 +453,14 @@ func TestRenameGroupKeepsLinkAndAnswers(t *testing.T) {
 	}
 }
 
-func (h *harness) upload(c *http.Client, name, content string) (int, string) {
+func (h *harness) upload(c *http.Client, path, name, content string) (int, string) {
 	h.Helper()
 	var body bytes.Buffer
 	m := multipart.NewWriter(&body)
-	f, _ := m.CreateFormFile("music", name)
+	f, _ := m.CreateFormFile("file", name)
 	io.WriteString(f, content)
 	m.Close()
-	res, err := c.Post(h.url+"/admin/music", m.FormDataContentType(), &body)
+	res, err := c.Post(h.url+path, m.FormDataContentType(), &body)
 	if err != nil {
 		h.Fatal(err)
 	}
@@ -473,18 +475,18 @@ func TestMusic(t *testing.T) {
 	files := func() int { list, _ := os.ReadDir(h.app.cfg.DataDir); return len(list) }
 	current := func() settings { c, _ := h.app.store.Settings(context.Background()); return c }
 
-	h.upload(client(), "x.mp3", song)
+	h.upload(client(), "/admin/music", "x.mp3", song)
 	if current().MusicFile != "" || files() != 0 {
 		t.Fatal("a visitor could upload")
 	}
 	c := h.admin()
-	if _, body := h.upload(c, "x.mp3", "<script>alert(1)</script>"); !strings.Contains(body, "não é MP3") {
+	if _, body := h.upload(c, "/admin/music", "x.mp3", "<script>alert(1)</script>"); !strings.Contains(body, "não é MP3") {
 		t.Error("a file that is not audio was not refused")
 	}
 	if _, body := h.do(client(), "GET", "/i/"+g.Token, nil); strings.Contains(body, "<audio") {
 		t.Error("player shown without music")
 	}
-	h.upload(c, "../../Nossa música.mp3", song)
+	h.upload(c, "/admin/music", "../../Nossa música.mp3", song)
 	first := current()
 	if first.Music != "Nossa música.mp3" || files() != 1 {
 		t.Fatalf("after upload: %+v, %d files", first, files())
@@ -504,7 +506,7 @@ func TestMusic(t *testing.T) {
 	if current().MusicFile != first.MusicFile {
 		t.Error("saving the settings lost the music")
 	}
-	h.upload(c, "outra.m4a", "\x00\x00\x00\x20ftypM4A rest")
+	h.upload(c, "/admin/music", "outra.m4a", "\x00\x00\x00\x20ftypM4A rest")
 	if x := current(); !strings.HasSuffix(x.MusicFile, ".m4a") || files() != 1 {
 		t.Errorf("after replacing: %+v, %d files", x, files())
 	}
@@ -559,5 +561,87 @@ func TestMessageLimits(t *testing.T) {
 	}
 	if got := cleanLines("1\n2\n3\n4", 300, 3); got != "1\n2\n3 4" {
 		t.Errorf("%q", got)
+	}
+}
+
+func TestPhoto(t *testing.T) {
+	h := start(t, nil)
+	c, g := h.admin(), h.family("A", "Ana")
+	picture := func(width, height int) string {
+		var b bytes.Buffer
+		if err := jpeg.Encode(&b, image.NewRGBA(image.Rect(0, 0, width, height)), nil); err != nil {
+			t.Fatal(err)
+		}
+		// An EXIF block right after the start marker, as cameras write it.
+		return b.String()[:2] + "\xFF\xE1\x00\x10Exif\x00\x00SECRETGP" + b.String()[2:]
+	}
+	current := func() settings { c, _ := h.app.store.Settings(context.Background()); return c }
+	h.upload(client(), "/admin/photo", "x.jpg", picture(30, 40))
+	for _, bad := range []string{"not a picture", picture(maxPhotoSide+1, 10)} {
+		if _, body := h.upload(c, "/admin/photo", "x.jpg", bad); !strings.Contains(body, "Não conseguimos usar essa foto") {
+			t.Error("a bad photo was accepted")
+		}
+	}
+	if current().Photo != "" {
+		t.Fatal("a photo was saved without login or validation")
+	}
+	h.upload(c, "/admin/photo", "x.jpg", picture(30, 40))
+	first := current()
+	status, body := h.do(client(), "GET", "/photo/"+first.Photo, nil)
+	if status != 200 || !strings.HasPrefix(body, "RIFF") || !strings.HasPrefix(body[8:], "WEBP") || strings.Contains(body, "SECRET") {
+		t.Errorf("photo: %d, %d bytes", status, len(body))
+	}
+	h.do(c, "POST", "/admin/photo/focus", url.Values{"focus": {"30"}})
+	h.do(c, "POST", "/admin/photo/focus", url.Values{"focus": {"30;x"}})
+	if _, body := h.do(client(), "GET", "/i/"+g.Token, nil); !strings.Contains(body, first.Photo) || !strings.Contains(body, "object-position: 30% 30%") {
+		t.Error("the invitation does not show the photo")
+	}
+	h.do(c, "POST", "/admin/photo/delete", nil)
+	if list, _ := os.ReadDir(h.app.cfg.DataDir); current().Photo != "" || len(list) != 0 {
+		t.Error("the photo was not removed")
+	}
+}
+
+func TestVerses(t *testing.T) {
+	h := start(t, nil)
+	c, g := h.admin(), h.family("A", "Ana")
+	list := func() []verse { v, _ := h.app.store.Verses(context.Background()); return v }
+	h.do(client(), "POST", "/admin/verses", url.Values{"text": {"Intruso"}})
+	h.do(c, "POST", "/admin/verses", url.Values{"text": {"  "}})
+	if len(list()) != 0 {
+		t.Fatal("a verse was saved without login or text")
+	}
+	for i := range maxVerses + 2 {
+		h.do(c, "POST", "/admin/verses", url.Values{"ref": {"Rute 2:16"}, "text": {"“Verso " + strconv.Itoa(i) + "”"}, "align": {"left"}})
+	}
+	if v := list(); len(v) != maxVerses || v[0].Text != "Verso 0" || v[0].Align != "left" {
+		t.Fatalf("%+v", v)
+	}
+	path := "/admin/verses/" + strconv.FormatInt(list()[0].ID, 10)
+	h.do(c, "POST", path, url.Values{"ref": {"Colossenses 3:14"}, "text": {"<b>Amor</b>"}, "align": {"evil"}})
+	if _, body := h.do(client(), "GET", "/i/"+g.Token, nil); !strings.Contains(body, `<blockquote class="verse center"><p>“&lt;b&gt;Amor&lt;/b&gt;”</p><cite>Colossenses 3:14</cite>`) || strings.Count(body, "<blockquote") != maxVerses {
+		t.Error("wrong verses on the invitation")
+	}
+	h.do(c, "POST", path+"/delete", nil)
+	if len(list()) != maxVerses-1 {
+		t.Error("the verse was not removed")
+	}
+}
+
+func TestDeadlineReminder(t *testing.T) {
+	h := start(t, nil)
+	g := h.family("A", "Ana")
+	page := func() string { _, body := h.do(client(), "GET", "/i/"+g.Token, nil); return body }
+	h.app.now = func() time.Time { return time.Date(2027, 6, 1, 12, 0, 0, 0, brazil) }
+	if body := page(); !strings.Contains(body, ">Confirme sua presença até 15 de julho<") || strings.Contains(body, `class="soon"`) {
+		t.Error("far from the deadline")
+	}
+	h.app.now = func() time.Time { return time.Date(2027, 7, 12, 12, 0, 0, 0, brazil) }
+	if body := page(); !strings.Contains(body, `class="soon" href="#presenca">Faltam 3 dias para confirmar<`) {
+		t.Error("near the deadline")
+	}
+	h.do(client(), "POST", "/i/"+g.Token, url.Values{key("answer", g.Guests[0].ID): {"no"}})
+	if strings.Contains(page(), `id="reminder"`) {
+		t.Error("reminder shown to who has answered")
 	}
 }

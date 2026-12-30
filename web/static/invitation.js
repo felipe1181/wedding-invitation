@@ -313,10 +313,17 @@
     scroller.scrollBy({ top: (section.getBoundingClientRect().top - a.top) / k, behavior });
   }
 
-  const nextSection = () => $('recado') || (root.dataset.mode === 'd' ? root.querySelector('.s2') : $('mapa'));
+  function nextSection() {
+    let next = root.querySelector('.s1').nextElementSibling;
+    while (!next.offsetParent) next = next.nextElementSibling; // the map strip is hidden on computers
+    return next;
+  }
   // 'auto' follows the CSS, which is smooth unless the visitor prefers reduced motion.
   $('next').addEventListener('click', () => scrollToSection(nextSection(), 'auto'));
   root.querySelector('.see-map').addEventListener('click', (e) => { e.preventDefault(); scrollToSection($('mapa'), 'auto'); });
+
+  const reminder = $('reminder');
+  if (reminder) reminder.addEventListener('click', (e) => { e.preventDefault(); scrollToSection($('presenca'), 'auto'); });
 
   function showError(form, text) {
     let box = form.querySelector('[data-client-error]');
@@ -336,6 +343,7 @@
     if (!next) throw new Error('unexpected response ' + res.status);
     $('rsvp').replaceWith(next);
     Turnstile.mount(next);
+    if (reminder && next.querySelector('.change')) reminder.hidden = true; // already answered
     scrollToSection($('presenca'), 'instant');
   }
 

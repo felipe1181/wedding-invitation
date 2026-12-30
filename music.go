@@ -32,31 +32,36 @@ func musicExt(head []byte, name string) string {
 	return ""
 }
 
-// serveMusic supports range requests, which Safari needs to play audio at all.
 func (s *server) serveMusic(w http.ResponseWriter, r *http.Request) {
 	c, err := s.store.Settings(r.Context())
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	if c.MusicFile == "" || r.PathValue("file") != c.MusicFile {
+	contentType := "audio/mpeg"
+	if strings.HasSuffix(c.MusicFile, ".m4a") {
+		contentType = "audio/mp4"
+	}
+	s.serveUpload(w, r, c.MusicFile, contentType)
+}
+
+// serveUpload sends the file in use and nothing else from the data folder.
+// It supports range requests, which Safari needs to play audio at all.
+func (s *server) serveUpload(w http.ResponseWriter, r *http.Request, file, contentType string) {
+	if file == "" || r.PathValue("file") != file {
 		s.notFound(w, r)
 		return
 	}
-	f, err := os.Open(filepath.Join(s.cfg.DataDir, c.MusicFile))
+	f, err := os.Open(filepath.Join(s.cfg.DataDir, file))
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
 	defer f.Close()
 	http.NewResponseController(w).SetWriteDeadline(time.Now().Add(musicTimeout))
-	contentType := "audio/mpeg"
-	if strings.HasSuffix(c.MusicFile, ".m4a") {
-		contentType = "audio/mp4"
-	}
 	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable") // the name changes with the content
-	w.Header().Set("ETag", `"`+strings.TrimSuffix(c.MusicFile, filepath.Ext(c.MusicFile))+`"`)
+	w.Header().Set("ETag", `"`+strings.TrimSuffix(file, filepath.Ext(file))+`"`)
 	http.ServeContent(w, r, "", time.Time{}, f)
 }
 
@@ -84,16 +89,21 @@ func (s *server) deleteMusic(w http.ResponseWriter, r *http.Request) { s.replace
 
 func (s *server) replaceMusic(w http.ResponseWriter, r *http.Request, name, file string) {
 	old, err := s.store.SetMusic(r.Context(), name, file)
+	s.uploadDone(w, r, old, file, err)
+}
+
+// uploadDone removes the file that was replaced and goes back to the settings.
+func (s *server) uploadDone(w http.ResponseWriter, r *http.Request, old, file string, err error) {
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
 	if old != "" && old != file {
 		if err := os.Remove(filepath.Join(s.cfg.DataDir, old)); err != nil {
-			slog.Error("remove old music", "error", err)
+			slog.Error("remove old upload", "error", err)
 		}
 	}
-	slog.Info("music changed", "file", file)
+	slog.Info("upload changed", "old", old, "new", file)
 	http.Redirect(w, r, "/admin/settings", http.StatusSeeOther)
 }
 

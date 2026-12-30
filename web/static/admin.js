@@ -34,20 +34,19 @@
     if (!res.ok || new URL(res.url).pathname === '/admin/login') { location.href = res.ok ? res.url : location.href; return; }
     const next = new DOMParser().parseFromString(await res.text(), 'text/html');
     const active = document.activeElement, focused = active && active.id;
-    // Something being typed in another form must survive the refresh.
-    const typing = active && active.form && active.form.action !== form.action && 'defaultValue' in active && active.value !== active.defaultValue ? active : null;
+    // Whatever is being typed in other forms must survive the refresh.
+    const typed = [...document.querySelectorAll('input[id]:not([type="file"]),textarea[id]')]
+      .filter((el) => el.form && el.form.action !== form.action && el.value !== el.defaultValue);
     const open = [...document.querySelectorAll('details[open]')].map((d) => d.id);
     for (const old of document.querySelectorAll('[data-live]')) {
       const fresh = next.getElementById(old.id);
       if (fresh && !fresh.isEqualNode(old)) old.replaceWith(fresh);
     }
     for (const id of open) if ($(id)) $(id).open = true;
+    for (const el of typed) if ($(el.id)) $(el.id).value = el.value;
     if (focused && document.activeElement === document.body && $(focused)) {
       $(focused).focus({ preventScroll: true });
-      if (typing) {
-        $(focused).value = typing.value;
-        try { $(focused).setSelectionRange(typing.selectionStart, typing.selectionEnd); } catch (e) { /* not a text field */ }
-      }
+      try { $(focused).setSelectionRange(active.selectionStart, active.selectionEnd); } catch (e) { /* not a text field */ }
     }
     if (location.pathname === '/admin') { // keep the filter on reload, but not the undo bar
       const url = new URL(res.url);
@@ -57,22 +56,55 @@
     if (form.id === 'settings-form') $('saved').textContent = 'Alterações salvas.';
   }
 
+  // Shrinks a photo in the browser, which also applies its rotation and leaves its hidden data behind.
+  // It goes as JPEG because Safari cannot create WebP; the server converts it.
+  async function shrink(file, side) {
+    const url = URL.createObjectURL(file), img = new Image();
+    try {
+      await new Promise((ok, fail) => { img.onload = ok; img.onerror = fail; img.src = url; });
+      const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+      const width = Math.max(1, Math.round(img.naturalWidth * scale)), height = Math.max(1, Math.round(img.naturalHeight * scale));
+      let from = img;
+      for (const step of scale < .5 ? [2, 1] : [1]) { // two steps keep the details of big photos
+        const canvas = document.createElement('canvas');
+        canvas.width = width * step; canvas.height = height * step;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(from, 0, 0, canvas.width, canvas.height);
+        from = canvas;
+      }
+      return await new Promise((ok, fail) => from.toBlob((blob) => blob ? ok(blob) : fail(new Error('empty')), 'image/jpeg', .92));
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  async function sendPhoto(form, file, side, status) {
+    const body = new FormData();
+    try { body.append('photo', await shrink(file, side), 'photo.jpg'); } catch (e) {
+      status.textContent = 'Este navegador não abre essa foto. Escolha outra, em JPG ou PNG.';
+      form.reset();
+      return;
+    }
+    await send(form, body);
+  }
+
   function submitInBackground(form) {
     const upload = form.enctype === 'multipart/form-data', data = new FormData(form);
     const body = upload ? data : new URLSearchParams(data);
     const status = form.querySelector('[role="status"]');
     if (upload) {
       const input = form.querySelector('[type="file"]');
-      if (input.files[0].size > input.dataset.max) {
+      if (input.files[0].size > (input.dataset.max || Infinity)) {
         const alert = form.parentElement.querySelector('.alert');
         if (alert) alert.remove();
         status.textContent = 'Esse arquivo passa de 20 MB. Escolha um menor.';
         form.reset();
         return;
       }
-      status.textContent = 'Enviando a música…';
+      status.textContent = input.dataset.side ? 'Preparando a foto…' : 'Enviando a música…';
     }
-    queue = queue.then(() => send(form, body)).catch(() => {
+    const photo = upload && form.querySelector('[data-side]'), file = photo && photo.files[0];
+    queue = queue.then(() => photo ? sendPhoto(form, file, Number(photo.dataset.side), status) : send(form, body)).catch(() => {
       if (upload) form.reset();
       const saved = status || $('saved');
       if (saved) saved.textContent = 'Não conseguimos salvar. Confira a internet e tente de novo.';
@@ -86,6 +118,9 @@
     submitInBackground(e.target);
     const details = e.target.closest('details');
     if (details) details.open = false; // the closed line shows the saved message
+  });
+  document.addEventListener('input', (e) => {
+    if (e.target.id === 'photo-focus') $('photo-preview').style.objectPosition = e.target.value + '% ' + e.target.value + '%';
   });
   document.addEventListener('change', (e) => {
     const form = e.target.form; // also finds fields placed outside their form

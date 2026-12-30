@@ -43,6 +43,7 @@ type deadline struct {
 	Text      string
 	Remaining string
 	Closed    bool
+	Soon      bool // 15 days or less to go
 }
 
 // deadlineAt describes the RSVP deadline; answers are accepted until the end of that day.
@@ -54,7 +55,7 @@ func deadlineAt(date string, now time.Time) deadline {
 	now = now.In(brazil)
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, brazil)
 	days := int(day.Sub(today).Hours() / 24)
-	d := deadline{Text: longDate(day), Closed: days < 0}
+	d := deadline{Text: longDate(day), Closed: days < 0, Soon: days >= 0 && days <= 15}
 	switch {
 	case d.Closed:
 		d.Remaining = "Prazo encerrado"

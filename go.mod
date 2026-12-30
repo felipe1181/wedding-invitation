@@ -3,6 +3,7 @@ module github.com/felipe1181/wedding-invitation
 go 1.27.5
 
 require (
+	github.com/deepteams/webp v1.2.9
 	golang.org/x/crypto v0.62.0
 	golang.org/x/text v0.45.0
 	modernc.org/sqlite v1.64.0

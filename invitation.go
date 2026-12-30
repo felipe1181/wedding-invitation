@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 )
 
 type invitationPage struct {
@@ -21,7 +22,11 @@ type invitationPage struct {
 	ReceptionEmbed                         string
 	ShortDate                              string
 	Music                                  string
+	Photo, PhotoFocus                      string
+	Verses                                 [verseSlots][]verse
 	Open                                   bool
+	Reminder                               string // the deadline on the first screen, for who has not answered
+	Soon                                   bool
 	Deadline, Remaining                    string
 
 	Step      string // "form", "thanks" or "closed"
@@ -56,7 +61,7 @@ func mapEmbedURL(place, city string) string {
 	return "https://www.google.com/maps?output=embed&hl=pt-BR&z=16&q=" + mapQuery(place, city)
 }
 
-func (s *server) invitationPage(c settings, g group) invitationPage {
+func (s *server) invitationPage(c settings, verses []verse, g group) invitationPage {
 	d := deadlineAt(c.Deadline, s.now())
 	p := invitationPage{
 		Title: "Convite de casamento", BaseURL: s.cfg.BaseURL, Path: "/i/" + g.Token, TurnstileKey: s.cfg.TurnstileKey,
@@ -68,6 +73,7 @@ func (s *server) invitationPage(c settings, g group) invitationPage {
 		Reception: or(c.Reception, "[Local da recepção]"), ReceptionMap: mapURL(c.Reception, c.City), ReceptionEmbed: mapEmbedURL(c.Reception, c.City),
 		Open: !d.Closed, Deadline: d.Text, Remaining: d.Remaining,
 		Family: g.Name, Guests: g.Guests, Step: "form",
+		Verses: placeVerses(verses),
 	}
 	if g.Personal {
 		p.Person, p.Message = g.Guests[0].Name, g.Guests[0].Message
@@ -76,6 +82,9 @@ func (s *server) invitationPage(c settings, g group) invitationPage {
 	p.Reception, p.ReceptionAddress = splitPlace(p.Reception)
 	if c.Bride != "" && c.Groom != "" {
 		p.Title = "Casamento de " + c.Bride + " e " + c.Groom
+	}
+	if c.Photo != "" {
+		p.Photo, p.PhotoFocus = "/photo/"+c.Photo, c.PhotoFocus
 	}
 	if c.MusicFile != "" {
 		p.Music = "/music/" + c.MusicFile
@@ -104,6 +113,13 @@ func (s *server) invitationPage(c settings, g group) invitationPage {
 	} else if answered {
 		p.Step = "thanks"
 	}
+	if p.Step == "form" && len(g.Guests) > 0 {
+		day, _, _ := strings.Cut(d.Text, " de 2") // the year is already next to the wedding date
+		p.Reminder, p.Soon = "Confirme sua presença até "+day, d.Soon
+		if d.Soon {
+			p.Reminder = d.Remaining + " para confirmar"
+		}
+	}
 	return p
 }
 
@@ -114,14 +130,18 @@ func (s *server) loadInvitation(w http.ResponseWriter, r *http.Request) (invitat
 		return invitationPage{}, g, false
 	}
 	var c settings
+	var verses []verse
 	if err == nil {
 		c, err = s.store.Settings(r.Context())
+	}
+	if err == nil {
+		verses, err = s.store.Verses(r.Context())
 	}
 	if err != nil {
 		s.fail(w, r, err)
 		return invitationPage{}, g, false
 	}
-	return s.invitationPage(c, g), g, true
+	return s.invitationPage(c, verses, g), g, true
 }
 
 // renderInvitation answers with only the RSVP block when the page script asks for it.

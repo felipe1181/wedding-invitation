@@ -108,9 +108,27 @@
 <div class="settings">
 <div class="column">
 <div class="box">
-<h2>Prazo para responder</h2>
+<h2>Prazo para confirmar presença</h2>
 <label class="lg">Data limite<input type="date" name="deadline" form="settings-form" value="{{.Settings.Deadline}}" required></label>
-<p>As pessoas podem responder e mudar de ideia até o fim desse dia. Depois, o convite avisa que o prazo acabou, e quem não respondeu fica na sua lista como “Sem resposta”.</p>
+<p>Aparece logo na primeira tela do convite e, nos últimos 15 dias, ganha destaque para quem ainda não respondeu. As pessoas podem mudar de ideia até o fim desse dia. Depois, o convite avisa que o prazo acabou, e quem não respondeu fica na sua lista como “Sem resposta”.</p>
+</div>
+<div class="box" id="photo" data-live>
+<h2>Foto dos noivos</h2>
+{{if .PhotoError}}<p role="alert" class="alert">{{.PhotoError}}</p>{{end}}
+{{if .Settings.Photo}}<div class="photo-row">
+<img id="photo-preview" src="/photo/{{.Settings.Photo}}" alt="Foto que aparece no convite" style="object-position: {{.Settings.PhotoFocus}}% {{.Settings.PhotoFocus}}%">
+<form method="post" action="/admin/photo/focus" data-swap data-auto>
+<label>Ajustar o corte<input type="range" name="focus" id="photo-focus" min="0" max="100" step="5" value="{{.Settings.PhotoFocus}}"></label>
+<p>Arraste até o rosto de vocês ficar bem no arco.</p>
+<noscript><button type="submit" class="primary">Salvar</button></noscript>
+</form>
+</div>{{end}}
+<form method="post" action="/admin/photo" enctype="multipart/form-data" data-swap data-auto>
+<label>{{if .Settings.Photo}}Trocar a foto{{else}}Escolher a foto{{end}}<input type="file" name="photo" id="photo-file" accept="image/*" data-side="{{.MaxPhotoSide}}" required></label>
+<p role="status" class="saved"></p>
+</form>
+<p>A foto aparece dentro de um arco, logo antes da recepção. Ela é reduzida e convertida para WebP no envio. Fotos em pé ficam melhores.</p>
+{{if .Settings.Photo}}<form method="post" action="/admin/photo/delete" data-swap><button type="submit" class="link">Remover a foto</button></form>{{end}}
 </div>
 <div class="box" id="music" data-live>
 <h2>Música de fundo</h2>
@@ -126,6 +144,7 @@
 {{if .Settings.MusicFile}}<form method="post" action="/admin/music/delete" data-swap><button type="submit" class="link">Remover a música</button></form>{{end}}
 </div>
 </div>
+<div class="column">
 <form class="box" method="post" action="/admin/settings" data-swap data-auto id="settings-form">
 <h2>O que aparece no convite</h2>
 <div class="pair">
@@ -143,8 +162,30 @@
 <p id="saved" role="status" class="saved"></p>
 <noscript><button type="submit" class="primary">Salvar</button></noscript>
 </form>
+<div class="box" id="verses" data-live>
+<h2>Versículos</h2>
+<p>O primeiro aparece junto da foto, o segundo depois da recepção e o terceiro antes da confirmação. As aspas entram sozinhas.</p>
+{{range .Verses}}{{$v := .}}<div class="verse">
+<form method="post" action="/admin/verses/{{.ID}}" data-swap data-auto>
+<div class="pair"><label>De onde é<input type="text" name="ref" id="ref-{{.ID}}" value="{{.Ref}}" maxlength="60" autocomplete="off"></label>
+<label>Alinhamento{{template "align" .Align}}</label></div>
+<label>Versículo<textarea name="text" id="text-{{.ID}}" rows="4" maxlength="{{$.MaxVerseText}}" required>{{.Text}}</textarea></label>
+<noscript><button type="submit" class="primary">Salvar</button></noscript>
+</form>
+<form method="post" action="/admin/verses/{{.ID}}/delete" data-swap><button type="submit" class="link">Remover este versículo</button></form>
+</div>
+{{end}}{{if lt (len .Verses) .MaxVerses}}<form class="verse" method="post" action="/admin/verses" data-swap>
+<h3>Novo versículo</h3>
+<div class="pair"><label>De onde é<input type="text" name="ref" id="ref-new" placeholder="Ex.: Rute 2:16" maxlength="60" autocomplete="off"></label>
+<label>Alinhamento{{template "align" "center"}}</label></div>
+<label>Versículo<textarea name="text" id="text-new" rows="4" maxlength="{{.MaxVerseText}}" required></textarea></label>
+<button type="submit" class="primary">Adicionar versículo</button>
+</form>{{end}}
+</div>
+</div>
 </div>
 {{end}}
 </main>
 </body>
 </html>
+{{define "align"}}<select name="align"><option value="left"{{if eq . "left"}} selected{{end}}>À esquerda</option><option value="center"{{if eq . "center"}} selected{{end}}>No centro</option><option value="right"{{if eq . "right"}} selected{{end}}>À direita</option></select>{{end}}

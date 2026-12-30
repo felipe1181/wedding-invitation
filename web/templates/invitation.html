@@ -49,6 +49,7 @@
 <p style="margin: 0; display: flex; flex-direction: column; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; line-height: 1.25"><span>{{.Month}}</span><span style="font-size: 46px; letter-spacing: .02em; line-height: 1; color: #33587F">{{.Day}}</span><span>{{.Year}}</span></p>
 <p style="margin: 0; padding: 9px 0; border-top: 1px solid #7E9AB3; border-bottom: 1px solid #7E9AB3; font-size: 14px; letter-spacing: .08em; text-transform: uppercase">{{.Time}}</p>
 </div>
+{{if .Reminder}}<a id="reminder"{{if .Soon}} class="soon"{{end}} href="#presenca">{{.Reminder}}</a>{{end}}
 <div style="display: flex; flex-direction: column; align-items: center; gap: 1px">
 <p style="margin: 0; font-size: 18px; letter-spacing: .1em; text-transform: uppercase">{{.Ceremony}}</p>
 {{with .CeremonyAddress}}<p class="address">{{.}}</p>{{end}}
@@ -73,7 +74,14 @@
 <a href="{{.CeremonyMap}}" target="_blank" rel="noopener noreferrer">Abrir no Google Maps</a>
 </div>
 </section>
-<section class="sec s2" style="position: relative; zoom: var(--z, 1); min-height: var(--alt, 844px); box-sizing: border-box; padding: 84px 38px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: #34516F; color: #F8F3E8">
+{{if or .Photo (index .Verses 0)}}<section class="couple{{if not .Photo}} words{{end}}"{{if .Photo}} aria-label="Foto dos noivos"{{end}}>
+{{if .Photo}}<div class="arch"><div class="arch-photo"><img src="{{.Photo}}" alt="{{.Bride}} e {{.Groom}}" decoding="async" style="object-position: {{.PhotoFocus}}% {{.PhotoFocus}}%"></div>
+{{template "arch"}}
+<img class="arch-flowers" src="{{asset "img/blue-flowers.webp"}}" alt=""><img class="arch-flowers right" src="{{asset "img/blue-flowers.webp"}}" alt="">
+</div>{{end}}
+{{with index .Verses 0}}<div class="verses">{{template "verses" .}}</div>{{end}}
+</section>
+{{end}}<section class="sec s2" style="position: relative; zoom: var(--z, 1); min-height: var(--alt, 844px); box-sizing: border-box; padding: 84px 38px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: #34516F; color: #F8F3E8">
 <div class="lining" aria-hidden="true" style="position: absolute; inset: 0; opacity: .34"></div>
 <svg class="torn" width="100%" height="26" viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; top: -1px; filter: drop-shadow(0 3px 4px rgba(15,30,48,.35))"><path fill="#F5F1EA" d="M0 0H390V14L379 17 366 12 352 18 339 15 325 20 309 13 296 16 281 11 268 17 251 21 238 15 222 18 207 12 191 15 178 21 163 17 149 19 133 12 119 16 104 13 91 20 76 16 61 18 47 12 32 17 18 14 8 19 0 15Z"></path></svg>
 <svg class="torn" width="100%" height="26" viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; bottom: -1px; filter: drop-shadow(0 -3px 4px rgba(15,30,48,.3))"><path fill="#F5F1EA" d="M0 26H390V11L377 14 362 8 349 12 334 6 318 13 305 10 290 15 274 9 261 12 246 5 231 10 217 14 201 9 187 12 170 6 156 11 143 9 128 14 112 7 98 12 83 9 68 13 52 6 39 11 24 8 11 13 0 9Z"></path></svg>
@@ -94,7 +102,8 @@
 </div>
 </div>
 </section>
-<section class="sec s3" style="position: relative; zoom: var(--z, 1); min-height: var(--alt, 844px); box-sizing: border-box; padding: 64px 36px 70px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center">
+{{with index .Verses 1}}<section class="couple words"><div class="verses">{{template "verses" .}}</div></section>
+{{end}}<section class="sec s3" style="position: relative; zoom: var(--z, 1); min-height: var(--alt, 844px); box-sizing: border-box; padding: 64px 36px 70px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center">
 <div class="sunflower-wrap" aria-hidden="true" style="position: absolute; left: -78px; top: 60px; width: 250px; height: 388px; pointer-events: none"><img class="sunflower" src="{{asset "img/sunflower-faded.webp"}}" alt="" style="position: absolute; left: -16px; top: -10px; width: 283px; max-width: none; opacity: 0.075; transform-origin: 54.7% 97%; animation-delay: -8.1s; animation-duration: 20.2s"></div>
 <div class="sunflower-wrap" aria-hidden="true" style="position: absolute; right: -76px; bottom: -70px; width: 270px; height: 419px; pointer-events: none; transform: scaleX(-1)"><img class="sunflower" src="{{asset "img/sunflower.webp"}}" alt="" style="position: absolute; left: -18px; top: -11px; width: 306px; max-width: none; opacity: 0.09; transform-origin: 54.7% 97%; animation-delay: -2.2s; animation-duration: 21.5s"></div>
 <img class="fd" src="{{asset "img/blue-flowers.webp"}}" alt="" style="position: absolute; right: -52px; top: -34px; width: 188px; transform: scaleX(-1)">
@@ -109,7 +118,8 @@
 <p style="margin: 0; font-size: 19px; text-wrap: pretty">{{.CityName}} é muito quente. Capriche na elegância, mas escolha tecidos leves e que respirem.</p>
 </div>
 </section>
-<section id="presenca" class="sec s4" style="position: relative; zoom: var(--z, 1); min-height: var(--alt, 844px); box-sizing: border-box; padding: 74px 28px 236px; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; border-top: 1px solid rgba(47,75,105,.2)">
+{{with index .Verses 2}}<section class="couple words last"><div class="verses">{{template "verses" .}}</div></section>
+{{end}}<section id="presenca" class="sec s4" style="position: relative; zoom: var(--z, 1); min-height: var(--alt, 844px); box-sizing: border-box; padding: 74px 28px 236px; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; border-top: 1px solid rgba(47,75,105,.2)">
 <div class="sunflower-wrap" aria-hidden="true" style="position: absolute; right: -66px; top: 24px; width: 230px; height: 357px; pointer-events: none; transform: scaleX(-1)"><img class="sunflower" src="{{asset "img/sunflower-faded.webp"}}" alt="" style="position: absolute; left: -15px; top: -9px; width: 260px; max-width: none; opacity: 0.075; transform-origin: 54.7% 97%; animation-delay: -5.4s; animation-duration: 22.8s"></div>
 <div class="sunflower-wrap" aria-hidden="true" style="position: absolute; left: -70px; top: 290px; width: 236px; height: 366px; pointer-events: none"><img class="sunflower" src="{{asset "img/sunflower-faded.webp"}}" alt="" style="position: absolute; left: -16px; top: -9px; width: 267px; max-width: none; opacity: 0.07; transform-origin: 54.7% 97%; animation-delay: -13.5s; animation-duration: 24.1s"></div>
 <img class="fb" src="{{asset "img/blue-flower.webp"}}" alt="" style="position: absolute; left: -40px; bottom: -30px; width: 226px">
@@ -140,3 +150,5 @@
 </div>
 </body>
 </html>
+{{define "verses"}}{{range .}}<blockquote class="verse {{.Align}}"><p>“{{.Text}}”</p>{{with .Ref}}<cite>{{.}}</cite>{{end}}</blockquote>
+{{end}}{{end}}

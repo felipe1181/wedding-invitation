@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"net/url"
+	"strconv"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -26,9 +27,17 @@ CREATE TABLE IF NOT EXISTS settings (
 	city      TEXT NOT NULL DEFAULT 'Juazeiro',
 	reception_time TEXT NOT NULL DEFAULT '', -- empty means 2 hours after the ceremony
 	music      TEXT NOT NULL DEFAULT '', -- name of the uploaded file, as the couple knows it
-	music_file TEXT NOT NULL DEFAULT ''  -- its name in the data folder
+	music_file TEXT NOT NULL DEFAULT '', -- its name in the data folder
+	photo      TEXT NOT NULL DEFAULT '', -- file name in the data folder
+	photo_focus TEXT NOT NULL DEFAULT '50' -- percentage: the part that shows when the arch crops it
 );
 INSERT OR IGNORE INTO settings (id) VALUES (1);
+CREATE TABLE IF NOT EXISTS verses (
+	id    INTEGER PRIMARY KEY AUTOINCREMENT,
+	ref   TEXT NOT NULL,
+	text  TEXT NOT NULL,
+	align TEXT NOT NULL DEFAULT 'center'
+);
 CREATE TABLE IF NOT EXISTS groups (
 	id         INTEGER PRIMARY KEY AUTOINCREMENT,
 	token      TEXT NOT NULL UNIQUE,
@@ -72,6 +81,7 @@ const (
 type settings struct {
 	Bride, Groom, Date, Time, ReceptionTime, City, Ceremony, Reception, Deadline string
 	Music, MusicFile                                                             string
+	Photo, PhotoFocus                                                            string
 }
 
 // ReceptionClock returns the chosen reception time or, without one, 2 hours after the ceremony.
@@ -143,6 +153,7 @@ func addGuestTokens(db *sql.DB) error {
 func addColumns(db *sql.DB) error {
 	for _, c := range [][3]string{
 		{"settings", "city", "'Juazeiro'"}, {"settings", "reception_time", "''"}, {"settings", "music", "''"}, {"settings", "music_file", "''"},
+		{"settings", "photo", "''"}, {"settings", "photo_focus", "'50'"},
 		{"guests", "token", "''"}, {"guests", "message", "''"},
 	} {
 		var n int
@@ -170,8 +181,8 @@ func newToken() string {
 }
 
 func (s *store) Settings(ctx context.Context) (c settings, err error) {
-	err = s.db.QueryRowContext(ctx, `SELECT bride, groom, date, time, reception_time, city, ceremony, reception, deadline, music, music_file FROM settings WHERE id = 1`).
-		Scan(&c.Bride, &c.Groom, &c.Date, &c.Time, &c.ReceptionTime, &c.City, &c.Ceremony, &c.Reception, &c.Deadline, &c.Music, &c.MusicFile)
+	err = s.db.QueryRowContext(ctx, `SELECT bride, groom, date, time, reception_time, city, ceremony, reception, deadline, music, music_file, photo, photo_focus FROM settings WHERE id = 1`).
+		Scan(&c.Bride, &c.Groom, &c.Date, &c.Time, &c.ReceptionTime, &c.City, &c.Ceremony, &c.Reception, &c.Deadline, &c.Music, &c.MusicFile, &c.Photo, &c.PhotoFocus)
 	return
 }
 
@@ -183,18 +194,61 @@ func (s *store) SaveSettings(ctx context.Context, c settings) error {
 
 // SetMusic changes the background music and returns the file it replaces.
 func (s *store) SetMusic(ctx context.Context, name, file string) (old string, err error) {
+	return s.swapFile(ctx, `SELECT music_file FROM settings WHERE id = 1`, `UPDATE settings SET music = ?, music_file = ? WHERE id = 1`, name, file)
+}
+
+// SetPhoto changes the couple's photo and returns the file it replaces.
+func (s *store) SetPhoto(ctx context.Context, file string) (old string, err error) {
+	return s.swapFile(ctx, `SELECT photo FROM settings WHERE id = 1`, `UPDATE settings SET photo = ?, photo_focus = '50' WHERE id = 1`, file)
+}
+
+func (s *store) SetPhotoFocus(ctx context.Context, percent int) error {
+	return s.one(ctx, `UPDATE settings SET photo_focus = ? WHERE id = 1`, strconv.Itoa(percent))
+}
+
+func (s *store) swapFile(ctx context.Context, current, update string, args ...any) (old string, err error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return "", err
 	}
 	defer tx.Rollback()
-	if err := tx.QueryRowContext(ctx, `SELECT music_file FROM settings WHERE id = 1`).Scan(&old); err != nil {
+	if err := tx.QueryRowContext(ctx, current).Scan(&old); err != nil {
 		return "", err
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE settings SET music = ?, music_file = ? WHERE id = 1`, name, file); err != nil {
+	if _, err := tx.ExecContext(ctx, update, args...); err != nil {
 		return "", err
 	}
 	return old, tx.Commit()
+}
+
+func (s *store) Verses(ctx context.Context) ([]verse, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id, ref, text, align FROM verses ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []verse
+	for rows.Next() {
+		var v verse
+		if err := rows.Scan(&v.ID, &v.Ref, &v.Text, &v.Align); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+func (s *store) AddVerse(ctx context.Context, v verse) error {
+	_, err := s.insertLimited(ctx, `INSERT INTO verses (ref, text, align) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM verses) < ?`, v.Ref, v.Text, v.Align, maxVerses)
+	return err
+}
+
+func (s *store) SaveVerse(ctx context.Context, v verse) error {
+	return s.one(ctx, `UPDATE verses SET ref = ?, text = ?, align = ? WHERE id = ?`, v.Ref, v.Text, v.Align, v.ID)
+}
+
+func (s *store) DeleteVerse(ctx context.Context, id int64) error {
+	return s.one(ctx, `DELETE FROM verses WHERE id = ?`, id)
 }
 
 func (s *store) guests(ctx context.Context, where string, args ...any) ([]guest, error) {

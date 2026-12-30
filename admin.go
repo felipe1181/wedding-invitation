@@ -250,6 +250,11 @@ type adminPage struct {
 	ReceptionNote string
 	MusicError    string
 	MaxMusic      int
+	PhotoError    string
+	MaxPhotoSide  int
+	Verses        []verse
+	MaxVerses     int
+	MaxVerseText  int
 }
 
 // adminPage loads what every tab needs: settings, groups and the answer counts.
@@ -410,7 +415,14 @@ func (s *server) showSettings(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	p.MaxMusic = maxMusic
+	if p.Verses, err = s.store.Verses(r.Context()); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	p.MaxMusic, p.MaxPhotoSide, p.MaxVerses, p.MaxVerseText = maxMusic, maxPhotoSide, maxVerses, maxVerseText
+	if r.URL.Query().Has("photo") {
+		p.PhotoError = "Não conseguimos usar essa foto. Escolha outra, em JPG ou PNG."
+	}
 	switch r.URL.Query().Get("music") {
 	case "type":
 		p.MusicError = "Esse arquivo não é MP3 nem M4A. Escolha outro."
