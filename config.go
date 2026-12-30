@@ -37,8 +37,11 @@ func loadConfig() (config, error) {
 		}
 		c.host = u.Hostname()
 	}
-	if (c.TurnstileKey == "") != (c.TurnstileSecret == "") {
-		return c, errors.New("set both TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY, or neither")
+	if c.TurnstileSecret != "" && c.TurnstileKey == "" {
+		return c, errors.New("TURNSTILE_SECRET_KEY needs TURNSTILE_SITE_KEY")
+	}
+	if c.TurnstileSecret == "" {
+		c.TurnstileKey = "" // the public key ships in fly.toml; it is useless until the secret is set
 	}
 	if c.SetupCode != "" && len(c.SetupCode) < minSetupCode {
 		return c, errors.New("SETUP_CODE must have at least 16 characters")

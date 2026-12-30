@@ -41,7 +41,7 @@ The opening animation in `web/static/invitation.js` is a direct port of the appr
 | --- | --- |
 | `BASE_URL` | Public origin, such as `https://example.com`. An `https` value turns on secure cookies and HSTS. |
 | `SETUP_CODE` | Secret, at least 16 characters. Whoever has it can set the panel password. Leave it out to turn that page off. |
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile keys. Without them only rate limiting protects the forms. |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile keys. The site key is public and lives in `fly.toml`. Without the secret, only rate limiting protects the forms. |
 | `CLIENT_IP_HEADER` | Header with the visitor's IP. Set it only when a trusted proxy always overwrites it. |
 | `DATA_DIR` | Database folder. Default: `data`. |
 | `PORT` | Default: `8080`. |
@@ -52,11 +52,11 @@ The opening animation in `web/static/invitation.js` is a direct port of the appr
 
 1. If the name `convite-casamento` is taken, change `app` and `BASE_URL` in `fly.toml`.
 2. Create the app: `fly apps create convite-casamento`.
-3. In Cloudflare, create a Turnstile widget (Managed mode) for the site's hostname.
+3. In Cloudflare, create a Turnstile widget (Managed mode) for the site's hostname and put its site key in `fly.toml`.
 4. Set the secrets. `openssl rand -base64 24` makes a good setup code; keep it somewhere safe.
 
    ```sh
-   fly secrets set SETUP_CODE=... TURNSTILE_SITE_KEY=... TURNSTILE_SECRET_KEY=...
+   fly secrets set SETUP_CODE=... TURNSTILE_SECRET_KEY=...
    ```
 
 5. Deploy: `fly deploy --ha=false`. The volume is created on the first deploy.

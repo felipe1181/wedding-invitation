@@ -348,3 +348,18 @@ func TestClean(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 }
+
+func TestTurnstileConfig(t *testing.T) {
+	t.Setenv("TURNSTILE_SITE_KEY", "key")
+	if c, err := loadConfig(); err != nil || c.TurnstileKey != "" {
+		t.Errorf("site key without secret must turn Turnstile off: %q, %v", c.TurnstileKey, err)
+	}
+	t.Setenv("TURNSTILE_SECRET_KEY", "sec")
+	if c, err := loadConfig(); err != nil || c.TurnstileKey != "key" {
+		t.Errorf("both keys: %q, %v", c.TurnstileKey, err)
+	}
+	t.Setenv("TURNSTILE_SITE_KEY", "")
+	if _, err := loadConfig(); err == nil {
+		t.Error("secret without site key must be refused")
+	}
+}

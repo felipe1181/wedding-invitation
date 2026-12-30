@@ -6,6 +6,7 @@ primary_region = "gru"
   PORT = "8080"
   BASE_URL = "https://convite-casamento.fly.dev"
   CLIENT_IP_HEADER = "Fly-Client-IP"
+  TURNSTILE_SITE_KEY = "0x4AAAAAAHJ1RxZwWDZc_GZc" # public by design, bound to the hostname above
   GOMEMLIMIT = "180MiB"
 
 [http_service]
