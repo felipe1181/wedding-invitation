@@ -231,6 +231,11 @@ func (s *store) AddGroup(ctx context.Context, name string) (int64, error) {
 	return s.insertLimited(ctx, `INSERT INTO groups (token, name) SELECT ?, ? WHERE (SELECT COUNT(*) FROM groups WHERE deleted_at IS NULL) < ?`, newToken(), name, maxGroups)
 }
 
+// RenameGroup keeps the token, so the family's link stays the same.
+func (s *store) RenameGroup(ctx context.Context, id int64, name string) error {
+	return s.one(ctx, `UPDATE groups SET name = ? WHERE id = ? AND deleted_at IS NULL`, name, id)
+}
+
 func (s *store) AddGuest(ctx context.Context, groupID int64, name string) (int64, error) {
 	return s.insertLimited(ctx, `INSERT INTO guests (group_id, name) SELECT id, ? FROM groups
 		WHERE id = ? AND deleted_at IS NULL AND (SELECT COUNT(*) FROM guests WHERE group_id = groups.id AND deleted_at IS NULL) < ?`, name, groupID, maxGuestsPerGroup)

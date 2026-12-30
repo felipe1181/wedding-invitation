@@ -410,3 +410,31 @@ func TestOldDatabaseUpgrade(t *testing.T) {
 		}
 	}
 }
+
+func TestSplitPlace(t *testing.T) {
+	for in, want := range map[string][2]string{
+		"Capela das Flores":                      {"Capela das Flores", ""},
+		"Capela das Flores - Rua A, 10 - Centro": {"Capela das Flores", "Rua A, 10 - Centro"},
+		"Recanto Bem-te-vi":                      {"Recanto Bem-te-vi", ""},
+	} {
+		if name, address := splitPlace(in); name != want[0] || address != want[1] {
+			t.Errorf("splitPlace(%q) = %q, %q", in, name, address)
+		}
+	}
+}
+
+func TestRenameGroupKeepsLinkAndAnswers(t *testing.T) {
+	h := start(t, nil)
+	c, g := h.admin(), h.family("Familia Sousa", "Ana")
+	if err := h.app.store.SetAnswer(context.Background(), g.Guests[0].ID, "yes"); err != nil {
+		t.Fatal(err)
+	}
+	path := "/admin/groups/" + strconv.FormatInt(g.ID, 10) + "/name"
+	h.do(client(), "POST", path, url.Values{"name": {"Intruso"}}) // not logged in
+	h.do(c, "POST", path, url.Values{"name": {"  Família   Souza "}})
+	h.do(c, "POST", path, url.Values{"name": {" "}})
+	after := h.reload("Família Souza")
+	if after.ID != g.ID || after.Token != g.Token || len(after.Guests) != 1 || after.Guests[0].Answer != "yes" {
+		t.Errorf("after rename: %+v", after)
+	}
+}

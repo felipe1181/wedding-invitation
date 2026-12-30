@@ -51,6 +51,7 @@
 </div>
 <div style="display: flex; flex-direction: column; align-items: center; gap: 1px">
 <p style="margin: 0; font-size: 18px; letter-spacing: .1em; text-transform: uppercase">{{.Ceremony}}</p>
+{{with .CeremonyAddress}}<p class="address">{{.}}</p>{{end}}
 <p style="margin: 0; font-style: italic">{{.City}}</p>
 <a class="see-map" href="{{.CeremonyMap}}" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; min-height: 44px; font-size: 17px; text-underline-offset: 4px">Ver no mapa</a>
 </div>
@@ -80,7 +81,7 @@
 <p style="margin: 0">{{.ShortDate}}</p>
 </div>
 <div class="a5" style="display: flex; flex-direction: column; align-items: center; gap: 14px">
-<p style="margin: 0; font-size: 18px; letter-spacing: .1em; text-transform: uppercase">{{.Reception}}<br><span style="letter-spacing: 0; text-transform: none; font-style: italic">{{.City}}</span></p>
+<p style="margin: 0; font-size: 18px; letter-spacing: .1em; text-transform: uppercase">{{.Reception}}<br>{{with .ReceptionAddress}}<span class="address">{{.}}</span>{{end}}<span style="letter-spacing: 0; text-transform: none; font-style: italic">{{.City}}</span></p>
 <div class="map map-card">
 <div class="map-frame"><svg width="34" height="44" viewBox="0 0 34 44" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M17 42C7 28 2 23 2 16a15 15 0 0 1 30 0c0 7-5 12-15 26z"></path><circle cx="17" cy="16" r="5"></circle></svg><iframe data-src="{{.ReceptionEmbed}}" title="Mapa do local da recepção" referrerpolicy="no-referrer" allowfullscreen></iframe></div>
 <a href="{{.ReceptionMap}}" target="_blank" rel="noopener noreferrer">Abrir no Google Maps</a>

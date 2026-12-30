@@ -506,6 +506,15 @@ func (s *server) addGroup(w http.ResponseWriter, r *http.Request) {
 	s.finish(w, r, err)
 }
 
+func (s *server) renameGroup(w http.ResponseWriter, r *http.Request) {
+	name := clean(r.PostFormValue("name"), 80)
+	if name == "" {
+		back(w, r)
+		return
+	}
+	s.finish(w, r, s.store.RenameGroup(r.Context(), pathID(r), name))
+}
+
 func (s *server) addGuest(w http.ResponseWriter, r *http.Request) {
 	name := clean(r.PostFormValue("name"), 80)
 	if name == "" {

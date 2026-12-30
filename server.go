@@ -103,6 +103,7 @@ func (s *server) handler() http.Handler {
 	admin("POST /admin/settings", s.saveSettings)
 	admin("POST /admin/logout", s.logout)
 	admin("POST /admin/groups", s.addGroup)
+	admin("POST /admin/groups/{id}/name", s.renameGroup)
 	admin("POST /admin/groups/{id}/guests", s.addGuest)
 	admin("POST /admin/groups/{id}/delete", s.deleteEntry("group"))
 	admin("POST /admin/groups/{id}/restore", s.restoreEntry("group"))

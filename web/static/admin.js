@@ -63,7 +63,9 @@
   });
   document.addEventListener('change', (e) => {
     const form = e.target.closest('form[data-auto]');
-    if (form && form.checkValidity()) submitInBackground(form);
+    if (!form) return;
+    if (form.checkValidity()) submitInBackground(form);
+    else if (form.matches('.rename')) form.reset(); // an empty name goes back to the old one
   });
 
   // ---------- copying ----------

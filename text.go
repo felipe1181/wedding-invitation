@@ -105,3 +105,9 @@ func cityName(city string) string {
 	}
 	return strings.TrimSpace(city)
 }
+
+// splitPlace separates "Capela das Flores - Rua A, 10" into the name and the address.
+func splitPlace(place string) (name, address string) {
+	name, address, _ = strings.Cut(strings.ReplaceAll(place, " – ", " - "), " - ")
+	return strings.TrimSpace(name), strings.TrimSpace(address)
+}

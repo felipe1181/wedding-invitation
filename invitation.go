@@ -15,6 +15,7 @@ type invitationPage struct {
 	Bride, Groom                           string
 	Weekday, Month, Day, Year, Time        string
 	City, CityName                         string
+	CeremonyAddress, ReceptionAddress      string
 	Ceremony, CeremonyMap, CeremonyEmbed   string
 	Reception, ReceptionMap, ReceptionTime string
 	ReceptionEmbed                         string
@@ -65,6 +66,8 @@ func (s *server) invitationPage(c settings, g group) invitationPage {
 		Open: !d.Closed, Deadline: d.Text, Remaining: d.Remaining,
 		Family: g.Name, Guests: g.Guests, Step: "form",
 	}
+	p.Ceremony, p.CeremonyAddress = splitPlace(p.Ceremony)
+	p.Reception, p.ReceptionAddress = splitPlace(p.Reception)
 	if c.Bride != "" && c.Groom != "" {
 		p.Title = "Casamento de " + c.Bride + " e " + c.Groom
 	}
