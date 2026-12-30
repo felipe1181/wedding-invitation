@@ -3,6 +3,20 @@
 An animated wedding invitation with one private link per family, RSVP, and a small panel for the couple.
 One Go binary renders everything on the server and stores its data in a SQLite file. The interface is in Portuguese; code and docs are in English.
 
+## Screenshots
+
+All names, dates and places below are fictional, and the map is an illustration.
+
+![Invitation on a computer: names, date, place and map in the first view](docs/screenshots/desktop-invitation.jpg)
+
+| Sealed letter | Invitation | RSVP |
+| --- | --- | --- |
+| ![Sealed envelope on a phone](docs/screenshots/mobile-envelope.jpg) | ![Open invitation on a phone](docs/screenshots/mobile-invitation.jpg) | ![RSVP form on a phone](docs/screenshots/mobile-rsvp.jpg) |
+
+The couple's panel:
+
+![Guest list in the couple's panel](docs/screenshots/panel.jpg)
+
 ## Run it locally
 
 Requires Go 1.27 or newer.
