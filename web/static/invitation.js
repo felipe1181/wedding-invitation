@@ -16,7 +16,7 @@
 
   let phase = 'closed', cover = null, geometry = null, images = null, petals = [];
   let requested = '', sceneReady = false, ready = Promise.reject(), start = null, raf = 0;
-  let beam = null, veil = null, veilScale = 1, opening = false, skipTimer = 0, endTimer = 0;
+  let pageReady = false, beam = null, veil = null, veilScale = 1, opening = false, skipTimer = 0, endTimer = 0;
   ready.catch(() => {});
 
   const px = (n) => n.toFixed(1) + 'px';
@@ -28,16 +28,31 @@
     letter.hidden = next === 'open';
     openButton.hidden = next !== 'closed';
     if (next !== 'opening') skip.hidden = true;
-    if (next === 'open') loadMaps();
   }
 
-  // Maps load only after the letter opens, so they do not slow the animation, and only the visible ones.
+  // Maps start loading as soon as the page is ready, still behind the sealed letter. Only the visible ones load.
   function loadMaps() {
+    if (!pageReady) return;
     for (const frame of root.querySelectorAll('iframe[data-src]')) {
       if (!frame.offsetParent) continue;
+      const show = () => frame.parentElement.classList.add('loaded');
+      // Google draws the map shortly after the frame loads; the pin stays until then.
+      frame.addEventListener('load', () => setTimeout(show, 700), { once: true });
+      setTimeout(show, 15000);
       frame.src = frame.dataset.src;
       frame.removeAttribute('data-src');
     }
+  }
+
+  // Lifts the loading screen once the fonts and the first images are ready, or after 6 seconds at most.
+  function revealPage() {
+    const settled = (img) => img.complete ? null : new Promise((ok) => { img.onload = img.onerror = ok; });
+    const wanted = [$('still-envelope'), $('still-seal'), ...root.querySelectorAll('.s1 img')].map(settled);
+    const fonts = document.fonts ? document.fonts.ready : null;
+    Promise.race([
+      Promise.allSettled([...wanted, fonts, ready, image('paper.jpg')]),
+      new Promise((ok) => setTimeout(ok, 6000)),
+    ]).then(() => { measure(); $('loader').classList.add('done'); pageReady = true; loadMaps(); });
   }
 
   // Measures the real space and picks mobile, portrait tablet or landscape.
@@ -56,7 +71,8 @@
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     cover.d = w / vw;
     placeStill(mode, G, c);
-    if (phase !== 'open') load(mode); else loadMaps();
+    if (phase !== 'open') load(mode);
+    loadMaps();
   }
 
   // Makes the whole first section fit in the first view, with the names as large as possible up to
@@ -248,7 +264,7 @@
   try { new ResizeObserver(measure).observe(root); } catch (e) { addEventListener('resize', measure); }
   setPhase('closed');
   measure();
-  if (document.fonts) document.fonts.ready.then(measure);
+  revealPage();
 
   // ---------- RSVP: the server renders every step, this only swaps the fragment in place ----------
   const FAILED = 'Não conseguimos enviar agora. Confira a internet e tente de novo.';
