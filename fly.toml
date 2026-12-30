@@ -1,35 +1,39 @@
-# Replace "app" and BASE_URL if you pick another name (names are global on Fly.io).
-app = "casamento-isabela-felipe"
-primary_region = "iad" # US East: cheapest, and the only region near Brazil offered by the dashboard
+# fly.toml app configuration file generated for casamento-isabela-felipe on 2026-12-30T18:38:35Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
 
+app = 'casamento-isabela-felipe'
+primary_region = 'iad'
+
+[build]
 [env]
-  PORT = "8080"
-  BASE_URL = "https://casamento-isabela-felipe.fly.dev"
-  CLIENT_IP_HEADER = "Fly-Client-IP"
-  TURNSTILE_SITE_KEY = "0x4AAAAAAHJ1RxZwWDZc_GZc" # public by design, bound to the hostname above
-  GOMEMLIMIT = "180MiB"
+  BASE_URL = 'https://casamento-isabela-felipe.fly.dev'
+  CLIENT_IP_HEADER = 'Fly-Client-IP'
+  GOMEMLIMIT = '180MiB'
+  PORT = '8080'
+  TURNSTILE_SITE_KEY = '0x4AAAAAAHJ1RxZwWDZc_GZc'
+
+[[mounts]]
+  source = 'data'
+  destination = '/data'
+  initial_size = '1gb'
+  snapshot_retention = 14
 
 [http_service]
   internal_port = 8080
   force_https = true
-  # Always on: never stop the machine, so there is no cold start.
-  auto_stop_machines = "off"
+  auto_stop_machines = 'off'
   auto_start_machines = true
   min_machines_running = 1
 
   [[http_service.checks]]
-    method = "GET"
-    path = "/healthz"
-    interval = "30s"
-    timeout = "5s"
-    grace_period = "10s"
-
-[mounts]
-  source = "data"
-  destination = "/data"
-  initial_size = "1gb"
-  snapshot_retention = 14 # daily snapshots kept for two weeks
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '10s'
+    method = 'GET'
+    path = '/healthz'
 
 [[vm]]
-  size = "shared-cpu-1x"
-  memory = "256mb"
+  size = 'shared-cpu-1x'
+  memory = '256mb'
