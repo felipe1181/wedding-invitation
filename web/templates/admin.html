@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel dos noivos</title>
+<link rel="icon" type="image/webp" href="{{asset "img/seal.webp"}}">
+<link rel="stylesheet" href="{{asset "fonts.css"}}">
+<link rel="stylesheet" href="{{asset "admin.css"}}">
+<script defer src="{{asset "admin.js"}}"></script>
+</head>
+<body>
+<header class="top">
+<div class="top-lining" aria-hidden="true"></div>
+<div class="top-in">
+<div class="top-row">
+<div class="brand">
+<img src="{{asset "img/seal.webp"}}" alt="">
+<div><h1 class="script">Painel dos noivos</h1>
+<p id="couple" data-live>{{.Couple}}</p></div>
+</div>
+<div class="top-side"><p id="deadline" data-live>Confirmações até <strong>{{.Deadline}}</strong><br><span>{{.Remaining}}</span></p>
+<form method="post" action="/admin/logout"><button type="submit" class="logout">Sair</button></form></div>
+</div>
+<nav aria-label="Seções do painel">
+{{range .Tabs}}<a href="{{.URL}}"{{if .On}} aria-current="page"{{end}}>{{.Name}}</a>
+{{end}}</nav>
+</div>
+</header>
+<main id="panel"{{if ne .View "settings"}} data-live{{end}}>
+{{if eq .View "guests"}}
+<section class="summary">
+<h2>{{.Total}}</h2>
+<div class="bar" role="img" aria-label="{{.Yes}} vão, {{.No}} não vão, {{.Missing}} sem resposta"><div class="yes" style="width: {{.YesPct}}"></div><div class="no" style="width: {{.NoPct}}"></div><div class="none" style="width: {{.MissingPct}}"></div></div>
+<div class="filters" role="group" aria-label="Filtrar convidados">
+{{range .Filters}}<a href="/admin{{if ne .Key "all"}}?filter={{.Key}}{{end}}"{{if .On}} aria-current="true"{{end}}><span class="dot {{.Key}}"></span>{{.Name}} <strong>{{.Count}}</strong></a>
+{{end}}</div>
+</section>
+{{if .Error}}<p role="alert" class="alert">{{.Error}}</p>{{end}}
+<section class="cards">
+{{range .Groups}}{{$g := .}}
+<div class="card">
+<div class="card-head">
+<div class="card-title"><h3>{{.Name}}</h3><p>{{.Info}}</p></div>
+<div class="card-actions">
+<a class="link" href="{{.Link}}" data-copy="{{.Link}}" id="copy-{{.ID}}">Copiar link</a>
+<form method="post" action="/admin/groups/{{.ID}}/delete" data-swap><input type="hidden" name="filter" value="{{$.Filter}}"><button type="submit" class="link">Excluir grupo</button></form>
+</div>
+</div>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col" class="c1">Nome</th><th scope="col" class="c2">Resposta</th><th scope="col" class="c3">Restrição</th><th scope="col" class="c4"><span class="sr">Remover</span></th></tr></thead>
+<tbody>
+{{range .Guests}}<tr>
+<th scope="row">{{.Name}}</th>
+<td><form method="post" action="/admin/guests/{{.ID}}/answer" data-swap data-auto><input type="hidden" name="filter" value="{{$.Filter}}"><select name="answer" id="answer-{{.ID}}" aria-label="Resposta de {{.Name}}" class="a-{{if .Answer}}{{.Answer}}{{else}}none{{end}}"><option value=""{{if eq .Answer ""}} selected{{end}}>Sem resposta</option><option value="yes"{{if eq .Answer "yes"}} selected{{end}}>Vai</option><option value="no"{{if eq .Answer "no"}} selected{{end}}>Não vai</option></select><noscript><button type="submit">Salvar</button></noscript></form></td>
+<td class="diet">{{.Diet}}</td>
+<td class="remove"><form method="post" action="/admin/guests/{{.ID}}/delete" data-swap><input type="hidden" name="filter" value="{{$.Filter}}"><button type="submit" aria-label="Remover {{.Name}}"><svg width="16" height="16" viewBox="0 0 16 16" stroke="#4A6179" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"></path></svg></button></form></td>
+</tr>
+{{end}}</tbody>
+</table>
+</div>
+<form class="add" method="post" action="/admin/groups/{{.ID}}/guests" data-swap>
+<input type="hidden" name="filter" value="{{$.Filter}}">
+<input type="text" name="name" id="add-{{.ID}}" aria-label="Nova pessoa em {{.Name}}" placeholder="Nome da pessoa" maxlength="80" autocomplete="off" required>
+<button type="submit">Adicionar</button>
+</form>
+</div>
+{{end}}
+<form class="new-group" method="post" action="/admin/groups" data-swap>
+<label for="new-group">Novo grupo familiar</label>
+<input id="new-group" type="text" name="name" placeholder="Ex.: Família Souza" maxlength="80" autocomplete="off" required>
+<button type="submit" class="primary">Criar grupo</button>
+</form>
+</section>
+{{with .Undo}}<form class="undo" role="status" method="post" action="/admin/{{.Kind}}s/{{.ID}}/restore" data-swap><input type="hidden" name="filter" value="{{$.Filter}}"><span>{{.Name}} saiu da lista</span><button type="submit">Desfazer</button></form>{{end}}
+{{else if eq .View "buffet"}}
+<section class="buffet">
+<div class="buffet-side">
+<div><p class="big">{{.Yes}}</p><h2>pessoas confirmadas para o buffet</h2></div>
+<p>{{.BuffetNote}}</p>
+<button type="button" class="primary" id="copy-buffet" hidden>Copiar lista para o buffet</button>
+<label id="buffet-manual">Selecione e copie o texto abaixo<textarea readonly rows="9" id="buffet-text">{{.BuffetText}}</textarea></label>
+</div>
+<div class="buffet-table">
+<table>
+<thead><tr><th scope="col">Nome</th><th scope="col">Grupo</th><th scope="col">Restrição alimentar</th></tr></thead>
+<tbody>
+{{range .Buffet}}<tr><th scope="row">{{.Name}}</th><td>{{.Group}}</td><td class="strong">{{.Diet}}</td></tr>
+{{end}}</tbody>
+</table>
+</div>
+</section>
+{{else}}
+<form class="settings" method="post" action="/admin/settings" data-swap data-auto id="settings-form">
+<div class="box">
+<h2>Prazo para responder</h2>
+<label class="lg">Data limite<input type="date" name="deadline" value="{{.Settings.Deadline}}" required></label>
+<p>As pessoas podem responder e mudar de ideia até o fim desse dia. Depois, o convite avisa que o prazo acabou, e quem não respondeu fica na sua lista como “Sem resposta”.</p>
+</div>
+<div class="box">
+<h2>O que aparece no convite</h2>
+<div class="pair">
+<label>Nome da noiva<input type="text" name="bride" value="{{.Settings.Bride}}" maxlength="120" autocomplete="off"></label>
+<label>Nome do noivo<input type="text" name="groom" value="{{.Settings.Groom}}" maxlength="120" autocomplete="off"></label>
+<label>Dia do casamento<input type="date" name="date" value="{{.Settings.Date}}"></label>
+<label>Hora da cerimônia<input type="time" name="time" value="{{.Settings.Time}}"></label>
+</div>
+<label>Local da cerimônia<input type="text" name="ceremony" value="{{.Settings.Ceremony}}" maxlength="120" autocomplete="off"></label>
+<label>Local da recepção<input type="text" name="reception" value="{{.Settings.Reception}}" maxlength="120" autocomplete="off"></label>
+<p id="reception-note" data-live>{{.ReceptionNote}}</p>
+<p id="saved" role="status" class="saved"></p>
+<noscript><button type="submit" class="primary">Salvar</button></noscript>
+</div>
+</form>
+{{end}}
+</main>
+</body>
+</html>

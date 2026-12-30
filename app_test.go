@@ -1,0 +1,350 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+)
+
+const testCode = "test-setup-code-123"
+
+type harness struct {
+	*testing.T
+	app *server
+	url string
+}
+
+func start(t *testing.T, change func(*config)) *harness {
+	t.Helper()
+	st, err := openStore(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := config{SetupCode: testCode, ClientIPHeader: "Fly-Client-IP"}
+	if change != nil {
+		change(&cfg)
+	}
+	app, err := newServer(cfg, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.now = func() time.Time { return time.Date(2027, 7, 1, 12, 0, 0, 0, brazil) }
+	ts := httptest.NewServer(app.handler())
+	t.Cleanup(func() { ts.Close(); st.Close() })
+	return &harness{t, app, ts.URL}
+}
+
+func client() *http.Client {
+	jar, _ := cookiejar.New(nil)
+	return &http.Client{Jar: jar}
+}
+
+func (h *harness) do(c *http.Client, method, path string, form url.Values, headers ...string) (int, string) {
+	h.Helper()
+	req, _ := http.NewRequest(method, h.url+path, strings.NewReader(form.Encode()))
+	if method == "POST" {
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+	for i := 0; i+1 < len(headers); i += 2 {
+		req.Header.Set(headers[i], headers[i+1])
+	}
+	res, err := c.Do(req)
+	if err != nil {
+		h.Fatal(err)
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(res.Body)
+	return res.StatusCode, string(b)
+}
+
+func (h *harness) family(name string, guests ...string) group {
+	h.Helper()
+	ctx := context.Background()
+	id, err := h.app.store.AddGroup(ctx, name)
+	if err != nil {
+		h.Fatal(err)
+	}
+	for _, g := range guests {
+		if _, err := h.app.store.AddGuest(ctx, id, g); err != nil {
+			h.Fatal(err)
+		}
+	}
+	return h.reload(name)
+}
+
+func (h *harness) reload(name string) group {
+	h.Helper()
+	groups, err := h.app.store.Groups(context.Background())
+	if err != nil {
+		h.Fatal(err)
+	}
+	for _, g := range groups {
+		if g.Name == name {
+			return g
+		}
+	}
+	h.Fatalf("group %q not found", name)
+	return group{}
+}
+
+func (h *harness) admin() *http.Client {
+	h.Helper()
+	c := client()
+	h.do(c, "POST", "/admin/password", url.Values{"code": {testCode}, "email": {"couple@example.com"}, "password": {"a long password"}})
+	if _, body := h.do(c, "POST", "/admin/login", url.Values{"email": {"Couple@example.com"}, "password": {"a long password"}}); !strings.Contains(body, "Novo grupo familiar") {
+		h.Fatal("login did not reach the panel")
+	}
+	return c
+}
+
+func key(prefix string, id int64) string { return prefix + "-" + strconv.FormatInt(id, 10) }
+
+func TestRSVPOnlyChangesOwnFamily(t *testing.T) {
+	h := start(t, nil)
+	a, b := h.family("A", "Ana", "Bia"), h.family("B", "Caio")
+	status, body := h.do(client(), "POST", "/i/"+a.Token, url.Values{
+		key("answer", a.Guests[0].ID): {"yes"}, key("diet", a.Guests[0].ID): {" <script>x</script>\n vegana "},
+		key("answer", a.Guests[1].ID): {"bogus"},
+		key("answer", b.Guests[0].ID): {"no"},
+	})
+	if status != 200 || !strings.Contains(body, "Que alegria ter você!") || strings.Contains(body, "<script>x") {
+		t.Fatalf("unexpected answer page: %d", status)
+	}
+	a, b = h.reload("A"), h.reload("B")
+	if a.Guests[0].Answer != "yes" || a.Guests[0].Diet != "<script>x</script> vegana" || a.Guests[1].Answer != "" {
+		t.Errorf("family A: %+v", a.Guests)
+	}
+	if b.Guests[0].Answer != "" {
+		t.Error("another family's guest was changed")
+	}
+	// "no" clears the diet note
+	h.do(client(), "POST", "/i/"+a.Token, url.Values{key("answer", a.Guests[0].ID): {"no"}, key("diet", a.Guests[0].ID): {"x"}})
+	if g := h.reload("A").Guests[0]; g.Answer != "no" || g.Diet != "" {
+		t.Errorf("after no: %+v", g)
+	}
+}
+
+func TestRSVPClosesAfterDeadline(t *testing.T) {
+	h := start(t, nil)
+	g := h.family("A", "Ana")
+	form := url.Values{key("answer", g.Guests[0].ID): {"yes"}}
+	h.app.now = func() time.Time { return time.Date(2027, 7, 16, 0, 0, 1, 0, brazil) }
+	if status, body := h.do(client(), "POST", "/i/"+g.Token, form); status != http.StatusConflict || !strings.Contains(body, "encerradas") {
+		t.Errorf("late answer: %d", status)
+	}
+	if h.reload("A").Guests[0].Answer != "" {
+		t.Error("late answer was saved")
+	}
+	h.app.now = func() time.Time { return time.Date(2027, 7, 15, 23, 59, 59, 0, brazil) }
+	if status, _ := h.do(client(), "POST", "/i/"+g.Token, form); status != 200 {
+		t.Errorf("answer on the last day: %d", status)
+	}
+}
+
+func TestUnknownAndDeletedLinks(t *testing.T) {
+	h := start(t, nil)
+	g := h.family("A", "Ana")
+	h.app.store.DeleteGroup(context.Background(), g.ID)
+	for _, p := range []string{"/i/" + g.Token, "/i/nope", "/i/%27%20OR%201=1--"} {
+		if status, body := h.do(client(), "GET", p, nil); status != 404 || strings.Contains(body, "Ana") {
+			t.Errorf("%s: %d", p, status)
+		}
+	}
+}
+
+func TestPanelRequiresLogin(t *testing.T) {
+	h := start(t, nil)
+	g := h.family("A", "Ana")
+	c := client()
+	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	id := strconv.FormatInt(g.ID, 10)
+	for _, r := range [][2]string{{"GET", "/admin"}, {"GET", "/admin/buffet"}, {"GET", "/admin/settings"}, {"POST", "/admin/settings"}, {"POST", "/admin/groups"},
+		{"POST", "/admin/groups/" + id + "/delete"}, {"POST", "/admin/groups/" + id + "/restore"}, {"POST", "/admin/groups/" + id + "/guests"},
+		{"POST", "/admin/guests/1/answer"}, {"POST", "/admin/guests/1/delete"}, {"POST", "/admin/guests/1/restore"}} {
+		if status, body := h.do(c, r[0], r[1], url.Values{"name": {"x"}}, "Cookie", "session=forged"); status != http.StatusSeeOther || strings.Contains(body, "Ana") {
+			t.Errorf("%s %s: %d", r[0], r[1], status)
+		}
+	}
+	h.reload("A")
+}
+
+func TestLoginAndLogout(t *testing.T) {
+	h := start(t, nil)
+	c := h.admin()
+	for _, f := range []url.Values{{"email": {"couple@example.com"}, "password": {"wrong password"}}, {"email": {"other@example.com"}, "password": {"a long password"}}} {
+		if status, body := h.do(client(), "POST", "/admin/login", f); status != 401 || !strings.Contains(body, "E-mail ou senha não conferem") {
+			t.Errorf("bad login: %d", status)
+		}
+	}
+	u, _ := url.Parse(h.url)
+	cookie := "session=" + c.Jar.Cookies(u)[0].Value
+	h.do(c, "POST", "/admin/logout", nil)
+	if _, body := h.do(client(), "GET", "/admin", nil, "Cookie", cookie); strings.Contains(body, "Novo grupo familiar") {
+		t.Error("the session survived logout")
+	}
+}
+
+func TestSetupCode(t *testing.T) {
+	h := start(t, nil)
+	form := url.Values{"code": {"wrong"}, "email": {"a@example.com"}, "password": {"a long password"}}
+	if status, _ := h.do(client(), "POST", "/admin/password", form); status != 401 {
+		t.Errorf("wrong code: %d", status)
+	}
+	form.Set("code", testCode)
+	form.Set("password", "short")
+	if status, _ := h.do(client(), "POST", "/admin/password", form); status != 422 {
+		t.Errorf("short password: %d", status)
+	}
+	off := start(t, func(c *config) { c.SetupCode = "" })
+	form = url.Values{"code": {""}, "email": {"a@example.com"}, "password": {"a long password"}}
+	if status, _ := off.do(client(), "POST", "/admin/password", form); status != 422 {
+		t.Errorf("setup disabled: %d", status)
+	}
+}
+
+func TestCrossOriginPostsAreBlocked(t *testing.T) {
+	h := start(t, nil)
+	c := h.admin()
+	for _, hd := range [][]string{{"Sec-Fetch-Site", "cross-site"}, {"Origin", "https://evil.example"}} {
+		if status, _ := h.do(c, "POST", "/admin/groups", url.Values{"name": {"Evil"}}, hd...); status != 403 {
+			t.Errorf("%v: %d", hd, status)
+		}
+	}
+}
+
+func TestRateLimits(t *testing.T) {
+	h := start(t, nil)
+	last := 0
+	for range 10 {
+		last, _ = h.do(client(), "POST", "/admin/login", url.Values{"email": {"a@example.com"}, "password": {"nope"}}, "Fly-Client-IP", "203.0.113.9")
+	}
+	if last != 429 {
+		t.Errorf("login flood: %d", last)
+	}
+	if status, _ := h.do(client(), "POST", "/admin/login", url.Values{"email": {"b@example.com"}, "password": {"nope"}}, "Fly-Client-IP", "203.0.113.10"); status != 401 {
+		t.Errorf("other visitor: %d", status)
+	}
+	for range 130 {
+		last, _ = h.do(client(), "GET", "/", nil, "Fly-Client-IP", "203.0.113.11")
+	}
+	if last != 429 {
+		t.Errorf("page flood: %d", last)
+	}
+	l := newLimiter(2, time.Hour)
+	if !l.Allow("a") || !l.Allow("a") || l.Allow("a") || !l.Allow("b") {
+		t.Error("token bucket")
+	}
+}
+
+func TestTurnstile(t *testing.T) {
+	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		action := "rsvp"
+		if r.PostFormValue("response") == "from-login" {
+			action = "login"
+		}
+		json.NewEncoder(w).Encode(map[string]any{"success": r.PostFormValue("secret") == "sec" && r.PostFormValue("response") != "bad", "hostname": "localhost", "action": action})
+	}))
+	h := start(t, func(c *config) { c.TurnstileKey, c.TurnstileSecret, c.host = "key", "sec", "localhost" })
+	h.app.turnstileURL = fake.URL
+	g := h.family("A", "Ana")
+	post := func(token string) int {
+		status, _ := h.do(client(), "POST", "/i/"+g.Token, url.Values{key("answer", g.Guests[0].ID): {"yes"}, "cf-turnstile-response": {token}})
+		return status
+	}
+	for token, want := range map[string]int{"": 403, "bad": 403, "from-login": 403, "good": 200} {
+		if got := post(token); got != want {
+			t.Errorf("token %q: got %d, want %d", token, got, want)
+		}
+	}
+	fake.Close()
+	if got := post("good"); got != 403 {
+		t.Errorf("Turnstile unreachable must fail closed, got %d", got)
+	}
+}
+
+func TestSecurityHeadersAndCookies(t *testing.T) {
+	h := start(t, func(c *config) { c.BaseURL, c.host = "https://example.com", "example.com" })
+	res, err := http.Get(h.url + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	csp := res.Header.Get("Content-Security-Policy")
+	if !strings.Contains(csp, "script-src 'self';") || !strings.Contains(csp, "frame-ancestors 'none'") {
+		t.Errorf("csp: %s", csp)
+	}
+	for name, want := range map[string]string{"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Strict-Transport-Security": "max-age=31536000", "Cache-Control": "no-store"} {
+		if got := res.Header.Get(name); got != want {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+	rec := httptest.NewRecorder()
+	h.app.setSession(rec, "x", 60)
+	c := rec.Result().Cookies()[0]
+	if c.Name != "__Host-session" || !c.Secure || !c.HttpOnly || c.SameSite != http.SameSiteLaxMode || c.Path != "/" {
+		t.Errorf("cookie: %+v", c)
+	}
+}
+
+func TestPanelEditing(t *testing.T) {
+	h := start(t, nil)
+	c := h.admin()
+	h.do(c, "POST", "/admin/groups", url.Values{"name": {"Família Souza"}})
+	g := h.reload("Família Souza")
+	base := "/admin/groups/" + strconv.FormatInt(g.ID, 10)
+	h.do(c, "POST", base+"/guests", url.Values{"name": {"Zé"}})
+	g = h.reload("Família Souza")
+	person := "/admin/guests/" + strconv.FormatInt(g.Guests[0].ID, 10)
+	if _, body := h.do(c, "POST", person+"/delete", nil); !strings.Contains(body, "Zé saiu da lista") {
+		t.Error("undo bar missing")
+	}
+	h.do(c, "POST", person+"/restore", nil)
+	h.do(c, "POST", person+"/answer", url.Values{"answer": {"yes"}})
+	if _, body := h.do(c, "GET", "/admin/buffet", nil); !strings.Contains(body, "1. Zé") || !strings.Contains(body, "Todo mundo já respondeu.") {
+		t.Error("buffet list")
+	}
+	_, body := h.do(c, "POST", "/admin/settings", url.Values{"bride": {"Helena"}, "groom": {"Rafael"}, "date": {"2027-08-13"}, "time": {"23:30"}, "deadline": {"garbage"}})
+	if !strings.Contains(body, "às 01h30") || !strings.Contains(body, "Helena e Rafael") {
+		t.Error("settings page")
+	}
+	_, body = h.do(client(), "GET", "/i/"+g.Token, nil)
+	for _, want := range []string{"Às 23h30", "sexta-feira, 13 de agosto", "15 de julho de 2027", "Faltam 14 dias"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("invitation is missing %q", want)
+		}
+	}
+}
+
+func TestPurgeRespectsUndoWindow(t *testing.T) {
+	h := start(t, nil)
+	ctx := context.Background()
+	g := h.family("A", "Ana")
+	h.app.store.DeleteGroup(ctx, g.ID)
+	h.app.store.Purge(ctx)
+	if err := h.app.store.RestoreGroup(ctx, g.ID); err != nil {
+		t.Fatal("purged too early:", err)
+	}
+	h.app.store.db.Exec(`UPDATE groups SET deleted_at = 1`)
+	h.app.store.Purge(ctx)
+	if err := h.app.store.RestoreGroup(ctx, g.ID); err != errNotFound {
+		t.Error("old entry not purged")
+	}
+}
+
+func TestClean(t *testing.T) {
+	if got := clean("  a\u202e\x00b\n\tc\xff ", 10); got != "ab c" {
+		t.Errorf("%q", got)
+	}
+	if got := clean("ção longo", 4); got != "ção" {
+		t.Errorf("%q", got)
+	}
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel dos noivos</title>
+<link rel="icon" type="image/webp" href="{{asset "img/seal.webp"}}">
+<link rel="stylesheet" href="{{asset "fonts.css"}}">
+<link rel="stylesheet" href="{{asset "admin.css"}}">
+<script defer src="{{asset "turnstile.js"}}"></script>
+<script defer src="{{asset "admin.js"}}"></script>
+{{if .TurnstileKey}}<script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>{{end}}
+</head>
+<body>
+<div class="login">
+<div class="cover" aria-hidden="true">
+<div class="cover-art">
+<img src="{{asset "img/envelope-m.jpg"}}" alt="">
+<svg viewBox="0 0 390 844" fill="none" stroke="#C4B08C" stroke-width="1" stroke-opacity=".65"><path fill="#223B5A" d="M-6 -14L178 368.600Q195 411 212 368.600L396 -14Z"></path><path d="M0 838L160 440H230L390 838"></path></svg>
+<img class="cover-seal" src="{{asset "img/seal.webp"}}" alt="">
+</div>
+</div>
+<div class="login-side paper">
+<form method="post" action="{{if .Reset}}/admin/password{{else}}/admin/login{{end}}" id="login-form" data-turnstile-key="{{.TurnstileKey}}">
+<div>
+<h1 class="script">{{if .Reset}}Criar nova senha{{else}}Painel dos noivos{{end}}</h1>
+<p>{{if .Reset}}Use o código de acesso do site, que só os noivos conhecem.{{else}}Entre para ver a lista de convidados e as confirmações.{{end}}</p>
+</div>
+{{if .Error}}<p role="alert" class="alert">{{.Error}}</p>{{end}}
+{{if .Notice}}<p role="status" class="notice">{{.Notice}}</p>{{end}}
+{{if .Reset}}<label>Código de acesso<input type="password" name="code" autocomplete="off" required maxlength="200"></label>{{end}}
+<label>E-mail<input type="email" name="email" autocomplete="username" value="{{.Email}}" required maxlength="254"></label>
+<div class="field"><label for="password">{{if .Reset}}Nova senha (mínimo de {{.MinPassword}} caracteres){{else}}Senha{{end}}</label>
+<div class="password"><input id="password" type="password" name="password" autocomplete="{{if .Reset}}new-password{{else}}current-password{{end}}" required maxlength="128"{{if .Reset}} minlength="{{.MinPassword}}"{{end}}><button type="button" id="reveal" aria-pressed="false" hidden>Mostrar</button></div></div>
+<div class="turnstile" data-action="{{if .Reset}}password{{else}}login{{end}}"></div>
+<button type="submit" class="primary">{{if .Reset}}Salvar senha{{else}}Entrar{{end}}</button>
+{{if .Reset}}<a class="quiet" href="/admin/login">Voltar para a entrada</a>{{else}}<a class="quiet" href="/admin/password">Esqueci minha senha</a>{{end}}
+</form>
+</div>
+</div>
+</body>
+</html>

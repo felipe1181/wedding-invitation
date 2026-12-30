@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#26405F">
+<title>{{.Title}}</title>
+<meta property="og:title" content="{{.Title}}">
+<meta property="og:description" content="Toque para abrir o seu convite.">
+<meta property="og:type" content="website">
+{{if .BaseURL}}<meta property="og:image" content="{{.BaseURL}}/static/img/share.jpg">{{end}}
+<link rel="icon" type="image/webp" href="{{asset "img/seal.webp"}}">
+<link rel="preload" as="font" type="font/woff2" href="/static/fonts/pinyon-script-latin-400-normal.woff2" crossorigin>
+<link rel="stylesheet" href="{{asset "fonts.css"}}">
+<link rel="stylesheet" href="{{asset "invitation.css"}}">
+<noscript><link rel="stylesheet" href="{{asset "noscript.css"}}"></noscript>
+<script defer src="{{asset "turnstile.js"}}"></script>
+<script defer src="{{asset "invitation.js"}}"></script>
+{{if .TurnstileKey}}<script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>{{end}}
+</head>
+<body>
+<div class="cv" id="root" data-phase="closed" data-mode="m" style="position: relative; width: 100%; overflow: hidden; background: #F6F2EB; color: #2F4B69; font-family: 'EB Garamond', Garamond, 'Times New Roman', serif; font-size: 18px; line-height: 1.4">
+<main class="paper" id="scroller" style="position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto">
+<section class="sec s1" style="position: relative; zoom: var(--z, 1); min-height: var(--alt, 844px); box-sizing: border-box; padding: 78px 34px 40px; overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center">
+<div class="sunflower-wrap" aria-hidden="true" style="position: absolute; left: -62px; bottom: -66px; width: 262px; height: 407px; pointer-events: none"><img class="sunflower" src="{{asset "img/sunflower.webp"}}" alt="" style="position: absolute; left: -17px; top: -10px; width: 296px; max-width: none; opacity: 0.09; transform-origin: 54.7% 97%; animation-delay: -4.1s; animation-duration: 16.3s"></div>
+<div class="sunflower-wrap" aria-hidden="true" style="position: absolute; right: -52px; top: 176px; width: 206px; height: 320px; pointer-events: none; transform: scaleX(-1)"><img class="sunflower" src="{{asset "img/sunflower-faded.webp"}}" alt="" style="position: absolute; left: -14px; top: -8px; width: 233px; max-width: none; opacity: 0.075; transform-origin: 54.7% 97%; animation-delay: -10.8s; animation-duration: 17.6s"></div>
+<div class="sunflower-wrap" aria-hidden="true" style="position: absolute; left: 150px; bottom: -92px; width: 170px; height: 264px; pointer-events: none; transform: scaleX(-1)"><img class="sunflower" src="{{asset "img/sunflower.webp"}}" alt="" style="position: absolute; left: -11px; top: -7px; width: 192px; max-width: none; opacity: 0.09; transform-origin: 54.7% 97%; animation-delay: -16.2s; animation-duration: 18.9s"></div>
+<div aria-hidden="true" style="position: absolute; inset: 14px; border: 1px solid rgba(47,75,105,.38)"></div>
+<div class="f1" style="position: absolute; left: -44px; top: -40px; width: 222px; transform-origin: 0 0"><img class="sway" src="{{asset "img/corner-flowers.webp"}}" alt="" style="display: block; width: 222px; transform-origin: 0 0"></div>
+<div class="f2" style="position: absolute; right: -44px; bottom: -44px; width: 222px; transform-origin: 100% 100%"><div class="sway" style="transform-origin: 100% 100%"><img src="{{asset "img/corner-flowers.webp"}}" alt="" style="display: block; width: 222px; transform: rotate(180deg)"></div></div>
+<div class="e1" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 20px">
+<svg width="66" height="86" viewBox="0 0 66 86" fill="none" stroke="#2F4B69" aria-hidden="true"><ellipse cx="33" cy="43" rx="31.5" ry="41.5"></ellipse><ellipse cx="33" cy="43" rx="28" ry="38" stroke-width=".8"></ellipse><path d="M33 68C33 52 34 40 36 22M34 54c-7-2-12-8-14-16M34 58c7-3 11-8 13-15"></path><g fill="#6E93B4" stroke="none"><path d="M36 22c-4-4-3-9 1-12 3 4 3 9-1 12zM35 34c-6-1-8-5-7-10 5 1 8 5 7 10zM35 34c5-2 9-6 8-11-5 2-8 6-8 11zM20 38c-5-1-7-5-6-9 5 1 7 4 6 9zM26 48c-6 1-9-1-11-5 5-2 9 0 11 5zM25 46c0-5 1-8 5-10 2 4 0 8-5 10zM47 43c-3-4-1-8 2-10 3 3 2 7-2 10zM42 51c5 1 9 0 11-4-5-2-9 0-11 4zM41 53c0-5-1-8-5-10-1 4 0 8 5 10z"></path></g></svg>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<p style="margin: 0; font-size: 15px; letter-spacing: .16em; text-transform: uppercase">Junto das nossas famílias</p>
+<p style="margin: 0; font-size: 18px; font-style: italic">convidamos você para o casamento de</p>
+</div>
+</div>
+<h1 class="names" style="position: relative; margin: 14px 0 0; font-weight: 400; font-family: 'Pinyon Script', 'Snell Roundhand', cursive; font-size: 80px; line-height: 1.02; color: #33587F">
+<span class="name1" style="display: block; padding: 0 10px">{{.Bride}}</span>
+<span class="e2" style="display: flex; align-items: center; justify-content: center; gap: 16px; font-family: 'EB Garamond', serif; font-style: italic; font-size: 25px; line-height: 1.5; color: #2F4B69"><span style="width: 62px; height: 1px; background: #7E9AB3"></span>e<span style="width: 62px; height: 1px; background: #7E9AB3"></span></span>
+<span class="name2" style="display: block; padding: 0 10px">{{.Groom}}</span>
+</h1>
+<div class="e3" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 28px; margin-top: 30px">
+<div style="display: grid; grid-template-columns: 104px 98px 104px; align-items: center">
+<p style="margin: 0; padding: 9px 0; border-top: 1px solid #7E9AB3; border-bottom: 1px solid #7E9AB3; font-size: 14px; letter-spacing: .08em; text-transform: uppercase">{{.Weekday}}</p>
+<p style="margin: 0; display: flex; flex-direction: column; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; line-height: 1.25"><span>{{.Month}}</span><span style="font-size: 46px; letter-spacing: .02em; line-height: 1; color: #33587F">{{.Day}}</span><span>{{.Year}}</span></p>
+<p style="margin: 0; padding: 9px 0; border-top: 1px solid #7E9AB3; border-bottom: 1px solid #7E9AB3; font-size: 14px; letter-spacing: .08em; text-transform: uppercase">{{.Time}}</p>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 1px">
+<p style="margin: 0; font-size: 18px; letter-spacing: .1em; text-transform: uppercase">{{.Ceremony}}</p>
+<p style="margin: 0; font-style: italic">Juazeiro</p>
+<a href="{{.CeremonyMap}}" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; min-height: 44px; font-size: 17px; text-underline-offset: 4px">Ver no mapa</a>
+</div>
+</div>
+<svg class="arrow" width="26" height="34" viewBox="0 0 26 34" fill="none" stroke="#2F4B69" stroke-width="1.4" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: calc(50% - 13px); bottom: 32px"><path d="M13 2v28M5 22l8 9 8-9"></path></svg>
+</section>
+<section class="sec s2" style="position: relative; zoom: var(--z, 1); min-height: var(--alt, 844px); box-sizing: border-box; padding: 84px 38px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: #34516F; color: #F8F3E8">
+<div class="lining" aria-hidden="true" style="position: absolute; inset: 0; opacity: .34"></div>
+<svg class="torn" width="100%" height="26" viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; top: -1px; filter: drop-shadow(0 3px 4px rgba(15,30,48,.35))"><path fill="#F5F1EA" d="M0 0H390V14L379 17 366 12 352 18 339 15 325 20 309 13 296 16 281 11 268 17 251 21 238 15 222 18 207 12 191 15 178 21 163 17 149 19 133 12 119 16 104 13 91 20 76 16 61 18 47 12 32 17 18 14 8 19 0 15Z"></path></svg>
+<svg class="torn" width="100%" height="26" viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; bottom: -1px; filter: drop-shadow(0 -3px 4px rgba(15,30,48,.3))"><path fill="#F5F1EA" d="M0 26H390V11L377 14 362 8 349 12 334 6 318 13 305 10 290 15 274 9 261 12 246 5 231 10 217 14 201 9 187 12 170 6 156 11 143 9 128 14 112 7 98 12 83 9 68 13 52 6 39 11 24 8 11 13 0 9Z"></path></svg>
+<div class="reveal cx2" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 42px 22px; border: 1px solid rgba(240,204,128,.6); background: rgba(45,72,101,.9)">
+<svg class="a1" width="104" height="92" viewBox="0 0 104 92" fill="none" stroke="#F0CC80" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(14 34 50)"><path d="M22 14h24c1 20-3 32-12 34-9-2-13-14-12-34zM34 48v28M24 78c6-3 14-3 20 0z"></path><path d="M22.500 26h23c-1 12-5 19-11.500 20.500C27.500 45 23.500 38 22.500 26z" fill="#F0CC80" fill-opacity=".35" stroke="none"></path></g><g transform="rotate(-14 70 50)"><path d="M58 14h24c1 20-3 32-12 34-9-2-13-14-12-34zM70 48v28M60 78c6-3 14-3 20 0z"></path><path d="M58.500 26h23c-1 12-5 19-11.500 20.500C63.500 45 59.500 38 58.500 26z" fill="#F0CC80" fill-opacity=".35" stroke="none"></path></g><path d="M52 2v7M41 5l3 6M63 5l-3 6"></path></svg>
+<h2 class="a2" style="margin: 0; font-weight: 400; font-family: 'Pinyon Script', 'Snell Roundhand', cursive; font-size: 56px; line-height: 1">A recepção</h2>
+<p class="a3" style="margin: 0; font-size: 20px; text-wrap: pretty">Depois do sim, a festa continua. Esperamos você para celebrar com a gente, com comidas e bebidas.</p>
+<div class="a4" style="width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 3px; border-top: 1px solid rgba(240,204,128,.6); border-bottom: 1px solid rgba(240,204,128,.6); padding: 16px 0">
+<p style="margin: 0; font-size: 34px; line-height: 1.1; color: #F5D797">{{.ReceptionTime}}</p>
+<p style="margin: 0">{{.ShortDate}}</p>
+</div>
+<div class="a5" style="display: flex; flex-direction: column; align-items: center; gap: 14px">
+<p style="margin: 0; font-size: 18px; letter-spacing: .1em; text-transform: uppercase">{{.Reception}}<br><span style="letter-spacing: 0; text-transform: none; font-style: italic">Juazeiro</span></p>
+<a href="{{.ReceptionMap}}" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; min-height: 46px; padding: 0 26px; border: 1px solid #F0CC80; color: #F8F3E8; text-decoration: none; font-size: 18px">Ver no mapa</a>
+</div>
+</div>
+</section>
+<section class="sec s3" style="position: relative; zoom: var(--z, 1); min-height: var(--alt, 844px); box-sizing: border-box; padding: 64px 36px 70px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center">
+<div class="sunflower-wrap" aria-hidden="true" style="position: absolute; left: -78px; top: 60px; width: 250px; height: 388px; pointer-events: none"><img class="sunflower" src="{{asset "img/sunflower-faded.webp"}}" alt="" style="position: absolute; left: -16px; top: -10px; width: 283px; max-width: none; opacity: 0.075; transform-origin: 54.7% 97%; animation-delay: -8.1s; animation-duration: 20.2s"></div>
+<div class="sunflower-wrap" aria-hidden="true" style="position: absolute; right: -76px; bottom: -70px; width: 270px; height: 419px; pointer-events: none; transform: scaleX(-1)"><img class="sunflower" src="{{asset "img/sunflower.webp"}}" alt="" style="position: absolute; left: -18px; top: -11px; width: 306px; max-width: none; opacity: 0.09; transform-origin: 54.7% 97%; animation-delay: -2.2s; animation-duration: 21.5s"></div>
+<img class="fd" src="{{asset "img/blue-flowers.webp"}}" alt="" style="position: absolute; right: -52px; top: -34px; width: 188px; transform: scaleX(-1)">
+<div class="reveal tt" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px">
+<h2 style="margin: 0; font-weight: 400; font-family: 'Pinyon Script', 'Snell Roundhand', cursive; font-size: 58px; line-height: 1; color: #33587F">O traje</h2>
+<p style="margin: 0; font-size: 21px; letter-spacing: .14em; text-transform: uppercase">Formal</p>
+</div>
+<svg class="reveal il" width="248" height="252" viewBox="0 0 248 252" fill="none" stroke="#2F4B69" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" role="img" aria-label="Um vestido longo e um terno com gravata" style="position: relative"><path fill="#A9C5DC" d="M42 30c5 9 9 14 17 16 8-2 12-7 17-16l6 3c1 14 0 25-5 36l-1 12c10 46 24 98 36 156-34 11-72 11-106 0C18 179 32 127 42 81l-1-12c-5-11-6-22-5-36z"></path><path fill="#86ABC9" stroke="none" d="M42 81h34c2 44 7 104 4 163-14 2-28 2-42 0-3-59 2-119 4-163z" opacity=".55"></path><path d="M41 74c12 4 24 4 36 0M42 81c12 4 23 4 34 0M52 86c-3 48-12 98-20 152M59 86c0 52 1 100 1 158M66 86c4 48 12 98 21 151"></path><path d="M42 30l-3-16M76 30l3-16"></path><path fill="#40607F" d="M186 24l-30 13c-9 4-13 12-14 23l-8 88 17 3 6-58 2 60h54l2-60 6 58 17-3-8-88c-1-11-5-19-14-23l-30-13z"></path><path fill="#F8F4EC" d="M174 28l12 54 12-54-12-5z"></path><path fill="#2B435E" d="M174 28l-13 12 8 14-6 7 23 34V82zM198 28l13 12-8 14 6 7-23 34V82z"></path><path fill="#C48A2C" stroke="#7A5313" d="M182 34h8l-1.500 8 4 28-6.500 10-6.500-10 4-28z"></path><path d="M186 95v58" stroke="#DCE7F0"></path><circle cx="190" cy="106" r="1.800" fill="#DCE7F0" stroke="none"></circle><circle cx="190" cy="122" r="1.800" fill="#DCE7F0" stroke="none"></circle><path d="M202 76l12-2M150 153" stroke="#DCE7F0"></path><path fill="#35526F" d="M159 153h54l4 90h-25l-6-66-6 66h-25z"></path><path fill="#F0E5CF" d="M203 75l2-9 4 3 4-4 1 9z" stroke-width="1"></path></svg>
+<div class="reveal av" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; padding: 22px 22px 24px; background: #FFFDF8; box-shadow: 0 10px 26px rgba(47,75,105,.17)">
+<svg width="104" height="62" viewBox="0 0 104 62" stroke="#7A5313" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><g fill="#F3DCA8"><path d="M52 58L8 33A51 51 0 0 1 17 21z"></path><path d="M52 58L17 21A51 51 0 0 1 29 12z" fill="#A9C5DC"></path><path d="M52 58L29 12A51 51 0 0 1 44 7z"></path><path d="M52 58L44 7A51 51 0 0 1 60 7z" fill="#A9C5DC"></path><path d="M52 58L60 7A51 51 0 0 1 75 12z"></path><path d="M52 58L75 12A51 51 0 0 1 87 21z" fill="#A9C5DC"></path><path d="M52 58L87 21A51 51 0 0 1 96 33z"></path></g><path d="M52 58L31 46A24 24 0 0 1 73 46z" fill="#40607F" stroke="#2B435E"></path><circle cx="52" cy="57" r="3" fill="#C48A2C"></circle></svg>
+<h3 style="margin: 0; font-weight: 600; font-size: 21px">Um aviso de quem conhece</h3>
+<p style="margin: 0; font-size: 19px; text-wrap: pretty">Juazeiro é muito quente. Capriche na elegância, mas escolha tecidos leves e que respirem.</p>
+</div>
+</section>
+<section id="presenca" class="sec s4" style="position: relative; zoom: var(--z, 1); min-height: var(--alt, 844px); box-sizing: border-box; padding: 74px 28px 236px; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; border-top: 1px solid rgba(47,75,105,.2)">
+<div class="sunflower-wrap" aria-hidden="true" style="position: absolute; right: -66px; top: 24px; width: 230px; height: 357px; pointer-events: none; transform: scaleX(-1)"><img class="sunflower" src="{{asset "img/sunflower-faded.webp"}}" alt="" style="position: absolute; left: -15px; top: -9px; width: 260px; max-width: none; opacity: 0.075; transform-origin: 54.7% 97%; animation-delay: -5.4s; animation-duration: 22.8s"></div>
+<div class="sunflower-wrap" aria-hidden="true" style="position: absolute; left: -70px; top: 290px; width: 236px; height: 366px; pointer-events: none"><img class="sunflower" src="{{asset "img/sunflower-faded.webp"}}" alt="" style="position: absolute; left: -16px; top: -9px; width: 267px; max-width: none; opacity: 0.07; transform-origin: 54.7% 97%; animation-delay: -13.5s; animation-duration: 24.1s"></div>
+<img class="fb" src="{{asset "img/blue-flower.webp"}}" alt="" style="position: absolute; left: -40px; bottom: -30px; width: 226px">
+<img class="fc" src="{{asset "img/blue-flowers.webp"}}" alt="" style="position: absolute; right: -46px; bottom: -40px; width: 186px; transform: rotate(180deg)">
+<div class="tp" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px">
+<h2 style="margin: 0; font-weight: 400; font-family: 'Pinyon Script', 'Snell Roundhand', cursive; font-size: 53px; line-height: 1; color: #33587F">Sua presença</h2>
+{{if .Open}}<p style="margin: 0; font-size: 19px">Confirme até <strong style="font-weight: 600">{{.Deadline}}</strong><br><span style="font-style: italic; color: #4A6179">{{.Remaining}}</span></p>{{end}}
+</div>
+{{template "rsvp" .}}
+<button class="fe" id="reseal" type="button" style="position: relative; min-height: 44px; padding: 0 14px; border: 0; background: rgba(246,242,235,.85); color: #2F4B69; font-size: 17px; font-style: italic; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Ver a carta se abrir de novo</button>
+</section>
+</main>
+<div id="letter" style="position: absolute; inset: 0">
+<div class="still" id="still" style="position: absolute">
+<img id="still-envelope" alt="" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%">
+<svg id="still-svg" viewBox="0 0 390 844" fill="none" stroke="#C4B08C" stroke-width="1.2" stroke-opacity=".6" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%"><path id="still-flap" fill="#223B5A" d=""></path><path id="still-pocket" d=""></path></svg>
+<img id="still-seal" src="{{asset "img/seal.webp"}}" alt="" style="position: absolute">
+</div>
+<canvas id="scene" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%"></canvas>
+<button type="button" id="open" aria-label="Abrir o convite" style="position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; background: transparent; cursor: pointer">
+<span class="hint" id="hint" style="position: absolute; left: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #F1E3C4; font-size: 20px; font-style: italic; line-height: 1.2"><svg width="18" height="11" viewBox="0 0 18 11" fill="none" stroke="#F1E3C4" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 9l7-7 7 7"></path></svg><span id="hint-text">Toque para abrir</span></span>
+</button>
+</div>
+<button type="button" id="skip" hidden style="position: absolute; left: calc(50% - 40px); top: 8px; width: 80px; min-height: 44px; padding: 0; border: 0; background: transparent; color: #F1E3C4; font-size: 17px; cursor: pointer">Pular</button>
+</div>
+</body>
+</html>
