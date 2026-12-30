@@ -1,7 +1,7 @@
 {{define "rsvp"}}<div class="p" id="rsvp" data-turnstile-key="{{.TurnstileKey}}" style="position: relative; width: 100%">
 {{if eq .Step "form"}}
 <form class="rsvp-form appear" method="post" action="{{.Path}}" style="display: flex; flex-direction: column; gap: 14px; text-align: left">
-<h3 style="margin: 0; font-weight: 500; font-size: 25px">{{.Family}}</h3>
+{{with .Family}}<h3 style="margin: 0; font-weight: 500; font-size: 25px">{{.}}</h3>{{end}}
 {{if .Error}}<p role="alert" style="margin: 0; padding: 12px 16px; background: #FBEDE6; border: 1px solid #C98A6B; border-radius: 3px; color: #7A2F14; font-size: 18px">{{.Error}}</p>{{end}}
 {{range .Guests}}
 <fieldset class="person" style="min-width: 0; margin: 0; border: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; background: #FFFDF8; box-shadow: 0 6px 18px rgba(47,75,105,.12)">
@@ -19,7 +19,7 @@
 {{if .Guests}}
 <div class="turnstile" data-action="rsvp"></div>
 <button type="submit" class="send" style="height: 56px; border: 0; border-radius: 3px; background: #33587F; color: #fff; font-size: 20px; cursor: pointer">Enviar resposta</button>
-<p style="margin: 0; padding: 10px 14px; background: rgba(246,242,235,.92); font-size: 17px; text-align: center">Quem você não marcar continua sem resposta. Dá para voltar e mudar até o fim do prazo.</p>
+<p style="margin: 0; padding: 10px 14px; background: rgba(246,242,235,.92); font-size: 17px; text-align: center">{{if not .Person}}Quem você não marcar continua sem resposta. {{end}}Dá para voltar e mudar até o fim do prazo.</p>
 {{end}}
 </form>
 {{else if eq .Step "thanks"}}

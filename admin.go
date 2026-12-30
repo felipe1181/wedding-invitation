@@ -216,7 +216,7 @@ type filterButton struct {
 
 type groupCard struct {
 	group
-	Info, Link string
+	Info, Link, LinkBase string
 }
 
 type buffetRow struct{ Name, Group, Diet string }
@@ -239,6 +239,7 @@ type adminPage struct {
 	Filters                   []filterButton
 	Groups                    []groupCard
 	Undo                      *undoBar
+	MaxMessage                int
 	Error                     string
 
 	Buffet     []buffetRow
@@ -310,7 +311,7 @@ func (s *server) showGuests(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	p.Filter = validFilter(q.Get("filter"))
+	p.Filter, p.MaxMessage = validFilter(q.Get("filter")), maxMessage
 	for i := range p.Filters {
 		p.Filters[i].On = p.Filters[i].Key == p.Filter
 	}
@@ -327,7 +328,7 @@ func (s *server) showGuests(w http.ResponseWriter, r *http.Request) {
 		if p.Filter != "all" && len(shown) == 0 {
 			continue
 		}
-		card := groupCard{group: g, Info: "Adicione as pessoas deste grupo", Link: s.origin(r) + "/i/" + g.Token}
+		card := groupCard{group: g, Info: "Adicione as pessoas deste grupo", Link: s.origin(r) + "/i/" + g.Token, LinkBase: s.origin(r) + "/i/"}
 		if n := len(g.Guests); n > 0 {
 			verb := "responderam"
 			if answered == 1 {
@@ -541,6 +542,10 @@ func (s *server) setAnswer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.finish(w, r, s.store.SetAnswer(r.Context(), pathID(r), answer))
+}
+
+func (s *server) setMessage(w http.ResponseWriter, r *http.Request) {
+	s.finish(w, r, s.store.SetMessage(r.Context(), pathID(r), cleanLines(r.PostFormValue("message"), maxMessage, 6)))
 }
 
 func (s *server) deleteEntry(kind string) http.HandlerFunc {

@@ -111,3 +111,21 @@ func splitPlace(place string) (name, address string) {
 	name, address, _ = strings.Cut(strings.ReplaceAll(place, " – ", " - "), " - ")
 	return strings.TrimSpace(name), strings.TrimSpace(address)
 }
+
+// maxMessage fits a short verse with its reference and still fills less than one screen.
+const maxMessage = 300
+
+// cleanLines is clean for a short text that may keep a few line breaks.
+func cleanLines(s string, max, maxLines int) string {
+	var lines []string
+	for line := range strings.Lines(strings.ReplaceAll(s, "\r\n", "\n")) {
+		if line = clean(line, max); line != "" {
+			lines = append(lines, line)
+		}
+	}
+	if len(lines) > maxLines {
+		lines = append(lines[:maxLines-1], strings.Join(lines[maxLines-1:], " "))
+	}
+	out := []rune(strings.Join(lines, "\n"))
+	return strings.TrimSpace(string(out[:min(len(out), max)]))
+}

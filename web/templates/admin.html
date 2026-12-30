@@ -47,7 +47,7 @@
 <p>{{.Info}}</p>
 </div>
 <div class="card-actions">
-<a class="link" href="{{.Link}}" data-copy="{{.Link}}" id="copy-{{.ID}}">Copiar link</a>
+<a class="link" href="{{.Link}}" data-copy="{{.Link}}" id="copy-{{.ID}}">Link da família</a>
 <form method="post" action="/admin/groups/{{.ID}}/delete" data-swap><input type="hidden" name="filter" value="{{$.Filter}}"><button type="submit" class="link">Excluir grupo</button></form>
 </div>
 </div>
@@ -61,6 +61,15 @@
 <td class="diet">{{.Diet}}</td>
 <td class="remove"><form method="post" action="/admin/guests/{{.ID}}/delete" data-swap><input type="hidden" name="filter" value="{{$.Filter}}"><button type="submit" aria-label="Remover {{.Name}}"><svg width="16" height="16" viewBox="0 0 16 16" stroke="#4A6179" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"></path></svg></button></form></td>
 </tr>
+<tr class="extra"><td colspan="4"><div>
+<a class="link" href="{{$g.LinkBase}}{{.Token}}" data-copy="{{$g.LinkBase}}{{.Token}}" id="own-{{.ID}}" aria-label="Copiar o link de {{.Name}}">Copiar link</a>
+<details id="note-{{.ID}}"><summary>{{with .Message}}<span>“{{.}}”</span>{{else}}Adicionar mensagem{{end}}</summary>
+<form method="post" action="/admin/guests/{{.ID}}/message" data-swap data-auto><input type="hidden" name="filter" value="{{$.Filter}}">
+<textarea name="message" id="message-{{.ID}}" rows="4" maxlength="{{$.MaxMessage}}" aria-label="Mensagem para {{.Name}}" placeholder="Um recado curto ou um versículo">{{.Message}}</textarea>
+<p>Só {{.Name}} vê, ao abrir o próprio link. Até {{$.MaxMessage}} letras.</p>
+<button type="submit">Salvar mensagem</button></form>
+</details>
+</div></td></tr>
 {{end}}</tbody>
 </table>
 </div>

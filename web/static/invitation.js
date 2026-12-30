@@ -313,7 +313,7 @@
     scroller.scrollBy({ top: (section.getBoundingClientRect().top - a.top) / k, behavior });
   }
 
-  const nextSection = () => root.dataset.mode === 'd' ? root.querySelector('.s2') : $('mapa');
+  const nextSection = () => $('recado') || (root.dataset.mode === 'd' ? root.querySelector('.s2') : $('mapa'));
   // 'auto' follows the CSS, which is smooth unless the visitor prefers reduced motion.
   $('next').addEventListener('click', () => scrollToSection(nextSection(), 'auto'));
   root.querySelector('.see-map').addEventListener('click', (e) => { e.preventDefault(); scrollToSection($('mapa'), 'auto'); });

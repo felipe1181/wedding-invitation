@@ -33,7 +33,7 @@ Run the tests with `go test ./...`.
 
 | Path | What it is |
 | --- | --- |
-| `/i/{token}` | The invitation of one family. The token is 256 random bits. |
+| `/i/{token}` | The invitation of a whole family or of a single guest, who also sees their name and the couple's message. The token is 256 random bits. |
 | `/admin` | Guest list, buffet list and settings (login required). |
 | `/admin/password` | Creates or resets the couple's password using the `SETUP_CODE`. |
 | `/music/{file}` | Background music sent by the couple, kept in the data folder. |
@@ -99,7 +99,7 @@ Then attach the new volume to the machine by redeploying.
 
 ## Security
 
-- **Access control:** each family can only read and change its own guests. Panel routes require a session that expires in 7 days and can be revoked.
+- **Access control:** each family can only read and change its own guests, and a guest's own link only that guest. Panel routes require a session that expires in 7 days and can be revoked.
 - **Injection and XSS:** parameterised SQL, `html/template` escaping, and a Content Security Policy that forbids inline scripts.
 - **CSRF:** cross-origin posts are rejected, and cookies are `Secure`, `HttpOnly` and `SameSite=Lax`.
 - **Passwords:** argon2id. Session tokens are stored only as hashes.

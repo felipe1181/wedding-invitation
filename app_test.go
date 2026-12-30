@@ -397,15 +397,24 @@ func TestOldDatabaseUpgrade(t *testing.T) {
 	}
 	if _, err := db.Exec(`CREATE TABLE settings (id INTEGER PRIMARY KEY, bride TEXT NOT NULL DEFAULT '', groom TEXT NOT NULL DEFAULT '', date TEXT NOT NULL DEFAULT '',
 		time TEXT NOT NULL DEFAULT '', ceremony TEXT NOT NULL DEFAULT '', reception TEXT NOT NULL DEFAULT '', deadline TEXT NOT NULL DEFAULT '2027-07-15');
-		INSERT INTO settings (id, bride, ceremony) VALUES (1, 'Helena', 'Capela')`); err != nil {
+		INSERT INTO settings (id, bride, ceremony) VALUES (1, 'Helena', 'Capela');
+		CREATE TABLE groups (id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL UNIQUE, name TEXT NOT NULL, deleted_at INTEGER);
+		CREATE TABLE guests (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, name TEXT NOT NULL, answer TEXT NOT NULL DEFAULT '', diet TEXT NOT NULL DEFAULT '', deleted_at INTEGER);
+		INSERT INTO groups (token, name) VALUES ('family', 'A'); INSERT INTO guests (group_id, name, answer) VALUES (1, 'Ana', 'yes'), (1, 'Bia', '')`); err != nil {
 		t.Fatal(err)
 	}
 	db.Close()
+	token := ""
 	for range 2 { // the upgrade must also be safe on the next start
 		st, err := openStore(path)
 		if err != nil {
 			t.Fatal(err)
 		}
+		g, err := st.GroupByToken(context.Background(), "family")
+		if err != nil || len(g.Guests) != 2 || g.Guests[0].Answer != "yes" || len(g.Guests[0].Token) != 43 || g.Guests[0].Token == g.Guests[1].Token || token != "" && token != g.Guests[0].Token {
+			t.Fatalf("guests after upgrade: %+v, %v", g, err)
+		}
+		token = g.Guests[0].Token
 		c, err := st.Settings(context.Background())
 		st.Close()
 		if err != nil || c.Bride != "Helena" || c.Ceremony != "Capela" || c.City != "Juazeiro" || c.ReceptionTime != "" {
@@ -506,5 +515,49 @@ func TestMusic(t *testing.T) {
 	h.do(c, "POST", "/admin/music/delete", nil)
 	if current().MusicFile != "" || files() != 0 {
 		t.Error("the music was not removed")
+	}
+}
+
+func TestPersonalLink(t *testing.T) {
+	h := start(t, nil)
+	c, g := h.admin(), h.family("Familia Sousa", "Ana", "Bia")
+	ana, bia := g.Guests[0], g.Guests[1]
+	path := "/admin/guests/" + strconv.FormatInt(ana.ID, 10) + "/message"
+	h.do(client(), "POST", path, url.Values{"message": {"Intruso"}}) // not logged in
+	if h.reload(g.Name).Guests[0].Message != "" {
+		t.Fatal("a visitor could write a message")
+	}
+	h.do(c, "POST", path, url.Values{"message": {" Você é <b>especial</b> \r\n\r\n  Rute 1:16 "}})
+
+	_, own := h.do(client(), "GET", "/i/"+ana.Token, nil)
+	if !strings.Contains(own, "Para Ana") || !strings.Contains(own, "Você é &lt;b&gt;especial&lt;/b&gt;\nRute 1:16") || strings.Contains(own, "Bia") || strings.Contains(own, "Familia Sousa") {
+		t.Error("wrong content on the guest's own link")
+	}
+	if _, body := h.do(client(), "GET", "/i/"+bia.Token, nil); !strings.Contains(body, "Para Bia") || strings.Contains(body, `id="recado"`) || strings.Contains(body, "Ana") {
+		t.Error("wrong content for a guest without a message")
+	}
+	if _, body := h.do(client(), "GET", "/i/"+g.Token, nil); !strings.Contains(body, "Ana") || !strings.Contains(body, "Bia") || strings.Contains(body, "especial") || strings.Contains(body, "Para Ana") {
+		t.Error("wrong content on the family link")
+	}
+
+	h.do(client(), "POST", "/i/"+ana.Token, url.Values{key("answer", ana.ID): {"yes"}, key("answer", bia.ID): {"no"}})
+	if x := h.reload(g.Name).Guests; x[0].Answer != "yes" || x[1].Answer != "" {
+		t.Errorf("after the guest's answer: %+v", x)
+	}
+	h.app.store.DeleteGuest(context.Background(), ana.ID)
+	h.app.store.DeleteGroup(context.Background(), g.ID)
+	for _, token := range []string{ana.Token, bia.Token} {
+		if status, _ := h.do(client(), "GET", "/i/"+token, nil); status != 404 {
+			t.Errorf("removed guest's link: %d", status)
+		}
+	}
+}
+
+func TestMessageLimits(t *testing.T) {
+	if got := cleanLines(strings.Repeat("é", 400), maxMessage, 6); len([]rune(got)) != maxMessage {
+		t.Errorf("%d characters", len([]rune(got)))
+	}
+	if got := cleanLines("1\n2\n3\n4", 300, 3); got != "1\n2\n3 4" {
+		t.Errorf("%q", got)
 	}
 }

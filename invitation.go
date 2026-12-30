@@ -25,7 +25,9 @@ type invitationPage struct {
 	Deadline, Remaining                    string
 
 	Step      string // "form", "thanks" or "closed"
-	Family    string
+	Family    string // empty on a guest's own link
+	Person    string // the guest who owns the link
+	Message   string
 	Guests    []guest
 	Attending bool
 	Error     string
@@ -66,6 +68,9 @@ func (s *server) invitationPage(c settings, g group) invitationPage {
 		Reception: or(c.Reception, "[Local da recepção]"), ReceptionMap: mapURL(c.Reception, c.City), ReceptionEmbed: mapEmbedURL(c.Reception, c.City),
 		Open: !d.Closed, Deadline: d.Text, Remaining: d.Remaining,
 		Family: g.Name, Guests: g.Guests, Step: "form",
+	}
+	if g.Personal {
+		p.Person, p.Message = g.Guests[0].Name, g.Guests[0].Message
 	}
 	p.Ceremony, p.CeremonyAddress = splitPlace(p.Ceremony)
 	p.Reception, p.ReceptionAddress = splitPlace(p.Reception)

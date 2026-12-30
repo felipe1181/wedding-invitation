@@ -40,8 +40,8 @@ body{margin:0}
 .cv[data-mode="d"] .s4 .tp{grid-column:1;grid-row:2;zoom:1.2}.cv[data-mode="d"] .s4 .fe{grid-column:1;grid-row:3;align-self:start;margin-top:14px}
 .cv[data-mode="d"] .s4 .p{grid-column:2;grid-row:1/4;align-self:center;max-width:500px}
 @keyframes cvBlink{50%{opacity:.55}}
-.cv .hint{animation:cvBlink 2.6s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.cv .hint,.cv .arrow,.cv .reveal,.cv .stamp,.cv .appear,.cv .sway{animation:none}}
+.cv .hint>:not(.to){animation:cvBlink 2.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.cv .hint>:not(.to),.cv .arrow,.cv .reveal,.cv .stamp,.cv .appear,.cv .sway{animation:none}}
 
 /* ---------- application additions (not in the original design file) ---------- */
 [hidden]{display:none!important}
@@ -107,5 +107,13 @@ body{margin:0}
 
 /* Background music: a wax-blue button in the top corner; a line across the note means it is off. */
 #sound{-webkit-tap-highlight-color:transparent;position:absolute;z-index:4;top:calc(22px + env(safe-area-inset-top));right:calc(22px + env(safe-area-inset-right));display:flex;align-items:center;justify-content:center;width:46px;height:46px;padding:0;border:1px solid #F0CC80;border-radius:50%;background:rgba(45,72,101,.9);color:#F5D797;cursor:pointer}
+.cv[data-compact="2"]:not([data-mode="d"]) #sound{top:calc(8px + env(safe-area-inset-top));right:8px;width:40px;height:40px}
 #sound[hidden]{display:none}
 #sound[data-on] .off{display:none}
+
+/* A guest's own link: the name on the envelope and the couple's message */
+.hint .to{box-sizing:border-box;max-width:100%;margin-bottom:6px;padding:0 32px;font-family:'Pinyon Script','Snell Roundhand',cursive;font-style:normal;font-size:1.9em;line-height:1.1;color:#F5D797;text-wrap:balance;overflow-wrap:anywhere}
+.note{zoom:var(--z,1);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:14px;padding:52px 34px;text-align:center;border-top:1px solid rgba(47,75,105,.2)}
+.note h2{margin:0;max-width:640px;font-weight:400;font-family:'Pinyon Script','Snell Roundhand',cursive;font-size:46px;line-height:1.1;color:#33587F;text-wrap:balance;overflow-wrap:anywhere}
+.note p{margin:0;max-width:560px;font-size:22px;font-style:italic;line-height:1.45;white-space:pre-line;text-wrap:pretty;overflow-wrap:anywhere}
+.cv[data-mode="d"] .note{padding:72px 84px}

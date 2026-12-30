@@ -41,6 +41,8 @@ CREATE TABLE IF NOT EXISTS guests (
 	name       TEXT NOT NULL,
 	answer     TEXT NOT NULL DEFAULT '' CHECK (answer IN ('', 'yes', 'no')),
 	diet       TEXT NOT NULL DEFAULT '',
+	token      TEXT NOT NULL DEFAULT '', -- the guest's own link
+	message    TEXT NOT NULL DEFAULT '', -- shown only on that link
 	deleted_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS guests_group ON guests(group_id);
@@ -86,6 +88,8 @@ type guest struct {
 	Name    string
 	Answer  string // "", "yes" or "no"
 	Diet    string
+	Token   string
+	Message string
 }
 
 type group struct {
@@ -93,6 +97,8 @@ type group struct {
 	Token  string
 	Name   string
 	Guests []guest
+	// Personal is set when the link belongs to one guest: Token is then theirs and Guests holds only them.
+	Personal bool
 }
 
 type store struct{ db *sql.DB }
@@ -108,24 +114,45 @@ func openStore(path string) (*store, error) {
 		db.Close()
 		return nil, err
 	}
-	if err := addColumns(db); err != nil {
+	if err := errors.Join(addColumns(db), addGuestTokens(db)); err != nil {
 		db.Close()
 		return nil, err
 	}
 	return &store{db}, nil
 }
 
-// addColumns upgrades databases created before these settings existed.
+// addGuestTokens gives a link to guests created before individual links existed.
+func addGuestTokens(db *sql.DB) error {
+	for {
+		var id int64
+		err := db.QueryRow(`SELECT id FROM guests WHERE token = '' LIMIT 1`).Scan(&id)
+		if errors.Is(err, sql.ErrNoRows) {
+			_, err = db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS guests_token ON guests(token)`)
+			return err
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := db.Exec(`UPDATE guests SET token = ? WHERE id = ?`, newToken(), id); err != nil {
+			return err
+		}
+	}
+}
+
+// addColumns upgrades databases created before these columns existed.
 func addColumns(db *sql.DB) error {
-	for _, c := range [][2]string{{"city", "'Juazeiro'"}, {"reception_time", "''"}, {"music", "''"}, {"music_file", "''"}} {
+	for _, c := range [][3]string{
+		{"settings", "city", "'Juazeiro'"}, {"settings", "reception_time", "''"}, {"settings", "music", "''"}, {"settings", "music_file", "''"},
+		{"guests", "token", "''"}, {"guests", "message", "''"},
+	} {
 		var n int
-		if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info('settings') WHERE name = ?`, c[0]).Scan(&n); err != nil {
+		if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info(?) WHERE name = ?`, c[0], c[1]).Scan(&n); err != nil {
 			return err
 		}
 		if n > 0 {
 			continue
 		}
-		if _, err := db.Exec(`ALTER TABLE settings ADD COLUMN ` + c[0] + ` TEXT NOT NULL DEFAULT ` + c[1]); err != nil {
+		if _, err := db.Exec(`ALTER TABLE ` + c[0] + ` ADD COLUMN ` + c[1] + ` TEXT NOT NULL DEFAULT ` + c[2]); err != nil {
 			return err
 		}
 	}
@@ -171,7 +198,7 @@ func (s *store) SetMusic(ctx context.Context, name, file string) (old string, er
 }
 
 func (s *store) guests(ctx context.Context, where string, args ...any) ([]guest, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, group_id, name, answer, diet FROM guests WHERE deleted_at IS NULL `+where+` ORDER BY id`, args...)
+	rows, err := s.db.QueryContext(ctx, `SELECT id, group_id, name, answer, diet, token, message FROM guests WHERE deleted_at IS NULL `+where+` ORDER BY id`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +206,7 @@ func (s *store) guests(ctx context.Context, where string, args ...any) ([]guest,
 	var out []guest
 	for rows.Next() {
 		var g guest
-		if err := rows.Scan(&g.ID, &g.GroupID, &g.Name, &g.Answer, &g.Diet); err != nil {
+		if err := rows.Scan(&g.ID, &g.GroupID, &g.Name, &g.Answer, &g.Diet, &g.Token, &g.Message); err != nil {
 			return nil, err
 		}
 		out = append(out, g)
@@ -187,16 +214,25 @@ func (s *store) guests(ctx context.Context, where string, args ...any) ([]guest,
 	return out, rows.Err()
 }
 
+// GroupByToken finds the invitation behind a link, which belongs to a whole family or to one guest.
 func (s *store) GroupByToken(ctx context.Context, token string) (g group, err error) {
 	err = s.db.QueryRowContext(ctx, `SELECT id, token, name FROM groups WHERE token = ? AND deleted_at IS NULL`, token).Scan(&g.ID, &g.Token, &g.Name)
-	if errors.Is(err, sql.ErrNoRows) {
-		return g, errNotFound
+	if err == nil {
+		g.Guests, err = s.guests(ctx, `AND group_id = ?`, g.ID)
+		return g, err
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return g, err
+	}
+	g.Guests, err = s.guests(ctx, `AND token = ? AND token <> '' AND group_id IN (SELECT id FROM groups WHERE deleted_at IS NULL)`, token)
+	if err == nil && len(g.Guests) == 0 {
+		err = errNotFound
 	}
 	if err != nil {
 		return g, err
 	}
-	g.Guests, err = s.guests(ctx, `AND group_id = ?`, g.ID)
-	return g, err
+	g.ID, g.Token, g.Personal = g.Guests[0].GroupID, token, true
+	return g, nil
 }
 
 func (s *store) Groups(ctx context.Context) ([]group, error) {
@@ -256,8 +292,8 @@ func (s *store) RenameGroup(ctx context.Context, id int64, name string) error {
 }
 
 func (s *store) AddGuest(ctx context.Context, groupID int64, name string) (int64, error) {
-	return s.insertLimited(ctx, `INSERT INTO guests (group_id, name) SELECT id, ? FROM groups
-		WHERE id = ? AND deleted_at IS NULL AND (SELECT COUNT(*) FROM guests WHERE group_id = groups.id AND deleted_at IS NULL) < ?`, name, groupID, maxGuestsPerGroup)
+	return s.insertLimited(ctx, `INSERT INTO guests (group_id, name, token) SELECT id, ?, ? FROM groups
+		WHERE id = ? AND deleted_at IS NULL AND (SELECT COUNT(*) FROM guests WHERE group_id = groups.id AND deleted_at IS NULL) < ?`, name, newToken(), groupID, maxGuestsPerGroup)
 }
 
 func (s *store) insertLimited(ctx context.Context, query string, args ...any) (int64, error) {
@@ -274,6 +310,10 @@ func (s *store) insertLimited(ctx context.Context, query string, args ...any) (i
 // SetAnswer is the couple's manual override; the diet note only makes sense for "yes".
 func (s *store) SetAnswer(ctx context.Context, guestID int64, answer string) error {
 	return s.one(ctx, `UPDATE guests SET answer = ?1, diet = CASE WHEN ?1 = 'yes' THEN diet ELSE '' END WHERE id = ?2 AND deleted_at IS NULL`, answer, guestID)
+}
+
+func (s *store) SetMessage(ctx context.Context, guestID int64, message string) error {
+	return s.one(ctx, `UPDATE guests SET message = ? WHERE id = ? AND deleted_at IS NULL`, message, guestID)
 }
 
 func (s *store) DeleteGuest(ctx context.Context, id int64) error {

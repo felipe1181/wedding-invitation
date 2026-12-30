@@ -111,6 +111,7 @@ func (s *server) handler() http.Handler {
 	admin("POST /admin/groups/{id}/delete", s.deleteEntry("group"))
 	admin("POST /admin/groups/{id}/restore", s.restoreEntry("group"))
 	admin("POST /admin/guests/{id}/answer", s.setAnswer)
+	admin("POST /admin/guests/{id}/message", s.setMessage)
 	admin("POST /admin/guests/{id}/delete", s.deleteEntry("guest"))
 	admin("POST /admin/guests/{id}/restore", s.restoreEntry("guest"))
 

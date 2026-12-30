@@ -39,6 +39,10 @@ func seedDemo(ctx context.Context, st *store) error {
 		if groups, err = st.Groups(ctx); err != nil {
 			return err
 		}
+		verse := "O amor é paciente, o amor é bondoso. Tudo sofre, tudo crê, tudo espera, tudo suporta.\n1 Coríntios 13"
+		if err := st.SetMessage(ctx, groups[0].Guests[0].ID, verse); err != nil {
+			return err
+		}
 	}
 	password := newToken()[:16]
 	if err := st.SetPassword(ctx, "demo@example.com", hashPassword(password)); err != nil {

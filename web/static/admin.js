@@ -33,12 +33,22 @@
     const res = await fetch(form.action, { method: 'POST', body, credentials: 'same-origin' });
     if (!res.ok || new URL(res.url).pathname === '/admin/login') { location.href = res.ok ? res.url : location.href; return; }
     const next = new DOMParser().parseFromString(await res.text(), 'text/html');
-    const focused = document.activeElement && document.activeElement.id;
+    const active = document.activeElement, focused = active && active.id;
+    // Something being typed in another form must survive the refresh.
+    const typing = active && active.form && active.form.action !== form.action && 'defaultValue' in active && active.value !== active.defaultValue ? active : null;
+    const open = [...document.querySelectorAll('details[open]')].map((d) => d.id);
     for (const old of document.querySelectorAll('[data-live]')) {
       const fresh = next.getElementById(old.id);
       if (fresh && !fresh.isEqualNode(old)) old.replaceWith(fresh);
     }
-    if (focused && document.activeElement === document.body && $(focused)) $(focused).focus({ preventScroll: true });
+    for (const id of open) if ($(id)) $(id).open = true;
+    if (focused && document.activeElement === document.body && $(focused)) {
+      $(focused).focus({ preventScroll: true });
+      if (typing) {
+        $(focused).value = typing.value;
+        try { $(focused).setSelectionRange(typing.selectionStart, typing.selectionEnd); } catch (e) { /* not a text field */ }
+      }
+    }
     if (location.pathname === '/admin') { // keep the filter on reload, but not the undo bar
       const url = new URL(res.url);
       url.searchParams.delete('undo'); url.searchParams.delete('full');
@@ -74,6 +84,8 @@
     if (!e.target.matches('[data-swap]')) return;
     e.preventDefault();
     submitInBackground(e.target);
+    const details = e.target.closest('details');
+    if (details) details.open = false; // the closed line shows the saved message
   });
   document.addEventListener('change', (e) => {
     const form = e.target.form; // also finds fields placed outside their form
@@ -91,8 +103,9 @@
     if (!link) return;
     e.preventDefault();
     if (await copy(link.dataset.copy)) {
+      const label = link.dataset.label = link.dataset.label || link.textContent;
       link.textContent = 'Link copiado';
-      setTimeout(() => { link.textContent = 'Copiar link'; }, 2500);
+      setTimeout(() => { link.textContent = label; }, 2500);
     } else window.prompt('Copie o link deste convite:', link.dataset.copy);
   });
   const buffet = $('copy-buffet');
