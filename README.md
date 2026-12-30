@@ -65,7 +65,7 @@ The opening animation in `web/static/invitation.js` is a direct port of the appr
 
 ## Deploy to Fly.io
 
-`fly.toml` keeps one 256 MB machine in Virginia (`iad`) always running, with a 1 GB volume and daily snapshots kept for 14 days.
+`fly.toml` uses one 256 MB machine in Virginia (`iad`), with a 1 GB volume and daily snapshots kept for 14 days. It never sleeps while on, so there is no cold start.
 
 1. If the name `casamento-isabela-felipe` is taken, change `app` and `BASE_URL` in `fly.toml`.
 2. Create the app: `fly apps create casamento-isabela-felipe`.
@@ -87,6 +87,10 @@ Every push to `main` deploys after the tests pass, once the repository has:
 
 - a secret `FLY_API_TOKEN`, created with `fly tokens create deploy`
 - a variable `FLY_DEPLOY` set to `true`
+
+### Turning the site off and on
+
+Stop or start the machine on its page in the Fly.io dashboard, or with `fly machine stop <machine-id>` and `fly machine start <machine-id>`. The volume keeps all data. With `auto_start_machines = false`, a visit does not start a stopped machine. Before sending the invitations, set it to `true` with `min_machines_running = 1` and deploy.
 
 ### Restoring a backup
 
