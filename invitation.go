@@ -14,8 +14,9 @@ type invitationPage struct {
 
 	Bride, Groom                           string
 	Weekday, Month, Day, Year, Time        string
-	Ceremony, CeremonyMap                  string
+	Ceremony, CeremonyMap, CeremonyEmbed   string
 	Reception, ReceptionMap, ReceptionTime string
+	ReceptionEmbed                         string
 	ShortDate                              string
 	Open                                   bool
 	Deadline, Remaining                    string
@@ -34,12 +35,21 @@ func or(v, fallback string) string {
 	return v
 }
 
-func mapURL(place string) string {
+func mapQuery(place string) string {
 	query := "Juazeiro"
 	if place != "" {
 		query = place + ", Juazeiro"
 	}
-	return "https://www.google.com/maps/search/?api=1&query=" + url.QueryEscape(query)
+	return url.QueryEscape(query)
+}
+
+func mapURL(place string) string {
+	return "https://www.google.com/maps/search/?api=1&query=" + mapQuery(place)
+}
+
+// mapEmbedURL is Google's free embed, which needs no API key.
+func mapEmbedURL(place string) string {
+	return "https://www.google.com/maps?output=embed&hl=pt-BR&z=16&q=" + mapQuery(place)
 }
 
 func (s *server) invitationPage(c settings, g group) invitationPage {
@@ -49,8 +59,8 @@ func (s *server) invitationPage(c settings, g group) invitationPage {
 		Bride: or(c.Bride, "Noiva"), Groom: or(c.Groom, "Noivo"),
 		Weekday: "Dia", Month: "Mês", Day: "00", Year: "2027", Time: "Às 00h00", ReceptionTime: "Às 00h00",
 		ShortDate: "No mesmo dia, 2 horas depois da cerimônia",
-		Ceremony:  or(c.Ceremony, "[Local da cerimônia]"), CeremonyMap: mapURL(c.Ceremony),
-		Reception: or(c.Reception, "[Local da recepção]"), ReceptionMap: mapURL(c.Reception),
+		Ceremony:  or(c.Ceremony, "[Local da cerimônia]"), CeremonyMap: mapURL(c.Ceremony), CeremonyEmbed: mapEmbedURL(c.Ceremony),
+		Reception: or(c.Reception, "[Local da recepção]"), ReceptionMap: mapURL(c.Reception), ReceptionEmbed: mapEmbedURL(c.Reception),
 		Open: !d.Closed, Deadline: d.Text, Remaining: d.Remaining,
 		Family: g.Name, Guests: g.Guests, Step: "form",
 	}

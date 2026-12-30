@@ -62,7 +62,7 @@ body{margin:0}
 .cv:is([data-compact="1"],[data-compact="2"]) .s1 .e1{gap:10px!important}
 .cv:is([data-compact="1"],[data-compact="2"]) .s1 .e1 svg{width:48px;height:62px}
 .cv:is([data-compact="1"],[data-compact="2"]) .s1 .names{margin-top:6px!important}
-.cv:is([data-compact="1"],[data-compact="2"]) .s1 .arrow{height:24px;bottom:20px!important}
+.cv:is([data-compact="1"],[data-compact="2"]) .s1 .arrow{bottom:8px!important}
 .cv:is([data-compact="1"],[data-compact="2"]):not([data-mode="d"]) .s1{padding-top:44px!important;padding-bottom:48px!important}
 .cv:is([data-compact="1"],[data-compact="2"]):not([data-mode="d"]) .s1 .e3{margin-top:18px!important;gap:14px!important}
 .cv:is([data-compact="1"],[data-compact="2"])[data-mode="d"] .s1{padding-top:40px!important;padding-bottom:40px!important}
@@ -70,3 +70,21 @@ body{margin:0}
 .cv:is([data-compact="1"],[data-compact="2"]):not([data-mode="d"]) .s1{justify-content:center}
 .cv[data-compact="1"]:not([data-mode="d"]) :is(.f1,.f2){zoom:.74}
 .cv[data-compact="2"]:not([data-mode="d"]) :is(.f1,.f2){zoom:.55}
+.cv .arrow{display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border:0;background:none;cursor:pointer}
+.cv:is([data-compact="1"],[data-compact="2"]) .s1 .arrow svg{height:24px}
+.map{display:flex;flex-direction:column;align-items:center;width:100%}
+.map iframe{display:block;width:100%;height:100%;box-sizing:border-box;border:1px solid #7E9AB3;background:#E8E6DF}
+.map a{display:flex;align-items:center;min-height:44px;font-size:17px;text-underline-offset:4px}
+.map-side{display:none;width:340px;max-width:100%}
+.map-side iframe{height:170px}
+.map-strip{zoom:var(--z,1);box-sizing:border-box;padding:28px 28px 20px;text-align:center}
+.map-below iframe{height:300px}
+.map-card iframe{height:200px;border-color:#F0CC80}
+.cv .map-card a{color:#F8F3E8}
+.cv[data-mode="d"] .map-side{display:flex}
+.cv[data-mode="d"] :is(.map-strip,.see-map){display:none!important}
+.cv[data-mode="d"] .s1 .e3{gap:16px!important}
+.cv[data-mode="d"] .map-card{width:340px;max-width:100%}
+.cv[data-mode="d"] .map-card iframe{height:150px}
+@media (prefers-reduced-motion:no-preference){.cv .paper{scroll-behavior:smooth}}
+.cv[data-mode="d"] .a3{align-self:start}

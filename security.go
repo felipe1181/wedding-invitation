@@ -144,10 +144,10 @@ func (s *server) clientIP(r *http.Request) string {
 // ---------- headers ----------
 
 func (s *server) securityHeaders(next http.Handler) http.Handler {
-	script, frame := "'self'", "'none'"
+	script, frame := "'self'", "https://www.google.com" // the embedded maps
 	if s.cfg.TurnstileKey != "" {
 		script += " https://challenges.cloudflare.com"
-		frame = "https://challenges.cloudflare.com"
+		frame += " https://challenges.cloudflare.com"
 	}
 	// Inline style attributes come from the design; inline scripts and <style> blocks stay forbidden.
 	csp := strings.Join([]string{

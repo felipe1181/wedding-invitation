@@ -279,7 +279,7 @@ func TestSecurityHeadersAndCookies(t *testing.T) {
 	}
 	res.Body.Close()
 	csp := res.Header.Get("Content-Security-Policy")
-	if !strings.Contains(csp, "script-src 'self';") || !strings.Contains(csp, "frame-ancestors 'none'") {
+	if !strings.Contains(csp, "script-src 'self';") || !strings.Contains(csp, "frame-src https://www.google.com;") || !strings.Contains(csp, "frame-ancestors 'none'") {
 		t.Errorf("csp: %s", csp)
 	}
 	for name, want := range map[string]string{"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Strict-Transport-Security": "max-age=31536000", "Cache-Control": "no-store"} {

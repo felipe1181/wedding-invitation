@@ -28,6 +28,16 @@
     letter.hidden = next === 'open';
     openButton.hidden = next !== 'closed';
     if (next !== 'opening') skip.hidden = true;
+    if (next === 'open') loadMaps();
+  }
+
+  // Maps load only after the letter opens, so they do not slow the animation, and only the visible ones.
+  function loadMaps() {
+    for (const frame of root.querySelectorAll('iframe[data-src]')) {
+      if (!frame.offsetParent) continue;
+      frame.src = frame.dataset.src;
+      frame.removeAttribute('data-src');
+    }
   }
 
   // Measures the real space and picks mobile, portrait tablet or landscape.
@@ -46,7 +56,7 @@
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     cover.d = w / vw;
     placeStill(mode, G, c);
-    if (phase !== 'open') load(mode);
+    if (phase !== 'open') load(mode); else loadMaps();
   }
 
   // Makes the whole first section fit in the first view, with the names as large as possible up to
@@ -233,7 +243,7 @@
     }, () => { clearTimeout(fallback); finish(); });
   });
   skip.addEventListener('click', finish);
-  $('reseal').addEventListener('click', () => { scroller.scrollTop = 0; start = null; setPhase('closed'); measure(); openButton.focus({ preventScroll: true }); });
+  $('reseal').addEventListener('click', () => { scroller.scrollTo({ top: 0, behavior: 'instant' }); start = null; setPhase('closed'); measure(); openButton.focus({ preventScroll: true }); });
 
   try { new ResizeObserver(measure).observe(root); } catch (e) { addEventListener('resize', measure); }
   setPhase('closed');
@@ -243,10 +253,15 @@
   // ---------- RSVP: the server renders every step, this only swaps the fragment in place ----------
   const FAILED = 'Não conseguimos enviar agora. Confira a internet e tente de novo.';
 
-  function scrollToRsvp() {
-    const section = $('presenca'), a = scroller.getBoundingClientRect(), k = a.height / scroller.clientHeight || 1;
-    scroller.scrollTop += (section.getBoundingClientRect().top - a.top) / k;
+  function scrollToSection(section, behavior) {
+    const a = scroller.getBoundingClientRect(), k = a.height / scroller.clientHeight || 1;
+    scroller.scrollBy({ top: (section.getBoundingClientRect().top - a.top) / k, behavior });
   }
+
+  const nextSection = () => root.dataset.mode === 'd' ? root.querySelector('.s2') : $('mapa');
+  // 'auto' follows the CSS, which is smooth unless the visitor prefers reduced motion.
+  $('next').addEventListener('click', () => scrollToSection(nextSection(), 'auto'));
+  root.querySelector('.see-map').addEventListener('click', (e) => { e.preventDefault(); scrollToSection($('mapa'), 'auto'); });
 
   function showError(form, text) {
     let box = form.querySelector('[data-client-error]');
@@ -266,7 +281,7 @@
     if (!next) throw new Error('unexpected response ' + res.status);
     $('rsvp').replaceWith(next);
     Turnstile.mount(next);
-    scrollToRsvp();
+    scrollToSection($('presenca'), 'instant');
   }
 
   $('presenca').addEventListener('submit', async (e) => {

@@ -50,10 +50,20 @@
 <div style="display: flex; flex-direction: column; align-items: center; gap: 1px">
 <p style="margin: 0; font-size: 18px; letter-spacing: .1em; text-transform: uppercase">{{.Ceremony}}</p>
 <p style="margin: 0; font-style: italic">Juazeiro</p>
-<a href="{{.CeremonyMap}}" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; min-height: 44px; font-size: 17px; text-underline-offset: 4px">Ver no mapa</a>
+<a class="see-map" href="{{.CeremonyMap}}" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; min-height: 44px; font-size: 17px; text-underline-offset: 4px">Ver no mapa</a>
+</div>
+<div class="map map-side">
+<iframe data-src="{{.CeremonyEmbed}}" title="Mapa do local da cerimônia" referrerpolicy="no-referrer" allowfullscreen></iframe>
+<a href="{{.CeremonyMap}}" target="_blank" rel="noopener noreferrer">Abrir no Google Maps</a>
 </div>
 </div>
-<svg class="arrow" width="26" height="34" viewBox="0 0 26 34" fill="none" stroke="#2F4B69" stroke-width="1.4" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: calc(50% - 13px); bottom: 32px"><path d="M13 2v28M5 22l8 9 8-9"></path></svg>
+<button type="button" class="arrow" id="next" aria-label="Ir para a próxima parte" style="position: absolute; left: calc(50% - 24px); bottom: 25px"><svg width="26" height="34" viewBox="0 0 26 34" fill="none" stroke="#2F4B69" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M13 2v28M5 22l8 9 8-9"></path></svg></button>
+</section>
+<section class="map-strip" id="mapa" aria-label="Mapa do local da cerimônia">
+<div class="map map-below">
+<iframe data-src="{{.CeremonyEmbed}}" title="Mapa do local da cerimônia" referrerpolicy="no-referrer" allowfullscreen></iframe>
+<a href="{{.CeremonyMap}}" target="_blank" rel="noopener noreferrer">Abrir no Google Maps</a>
+</div>
 </section>
 <section class="sec s2" style="position: relative; zoom: var(--z, 1); min-height: var(--alt, 844px); box-sizing: border-box; padding: 84px 38px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: #34516F; color: #F8F3E8">
 <div class="lining" aria-hidden="true" style="position: absolute; inset: 0; opacity: .34"></div>
@@ -69,7 +79,10 @@
 </div>
 <div class="a5" style="display: flex; flex-direction: column; align-items: center; gap: 14px">
 <p style="margin: 0; font-size: 18px; letter-spacing: .1em; text-transform: uppercase">{{.Reception}}<br><span style="letter-spacing: 0; text-transform: none; font-style: italic">Juazeiro</span></p>
-<a href="{{.ReceptionMap}}" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; min-height: 46px; padding: 0 26px; border: 1px solid #F0CC80; color: #F8F3E8; text-decoration: none; font-size: 18px">Ver no mapa</a>
+<div class="map map-card">
+<iframe data-src="{{.ReceptionEmbed}}" title="Mapa do local da recepção" referrerpolicy="no-referrer" allowfullscreen></iframe>
+<a href="{{.ReceptionMap}}" target="_blank" rel="noopener noreferrer">Abrir no Google Maps</a>
+</div>
 </div>
 </div>
 </section>
