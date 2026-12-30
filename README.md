@@ -36,6 +36,7 @@ Run the tests with `go test ./...`.
 | `/i/{token}` | The invitation of one family. The token is 256 random bits. |
 | `/admin` | Guest list, buffet list and settings (login required). |
 | `/admin/password` | Creates or resets the couple's password using the `SETUP_CODE`. |
+| `/music/{file}` | Background music sent by the couple, kept in the data folder. |
 | `/healthz` | Health check. |
 
 | File | Contents |
@@ -43,6 +44,7 @@ Run the tests with `go test ./...`.
 | `main.go`, `config.go` | Startup and environment variables |
 | `server.go` | Routes, middleware, static files |
 | `invitation.go`, `admin.go` | Handlers |
+| `music.go` | Background music: upload, playback and removal |
 | `store.go` | SQLite schema and queries |
 | `security.go` | Passwords, rate limits, headers, Turnstile |
 | `web/` | Templates, CSS, JavaScript, fonts and images, all embedded in the binary |
@@ -57,7 +59,7 @@ The opening animation in `web/static/invitation.js` is a direct port of the appr
 | `SETUP_CODE` | Secret, at least 16 characters. Whoever has it can set the panel password. Leave it out to turn that page off. |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile keys. The site key is public and lives in `fly.toml`. Without the secret, only rate limiting protects the forms. |
 | `CLIENT_IP_HEADER` | Header with the visitor's IP. Set it only when a trusted proxy always overwrites it. |
-| `DATA_DIR` | Database folder. Default: `data`. |
+| `DATA_DIR` | Folder of the database and the music. Default: `data`. |
 | `PORT` | Default: `8080`. |
 
 ## Deploy to Fly.io

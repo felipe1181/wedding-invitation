@@ -36,7 +36,7 @@
     const focused = document.activeElement && document.activeElement.id;
     for (const old of document.querySelectorAll('[data-live]')) {
       const fresh = next.getElementById(old.id);
-      if (fresh) old.replaceWith(fresh);
+      if (fresh && !fresh.isEqualNode(old)) old.replaceWith(fresh);
     }
     if (focused && document.activeElement === document.body && $(focused)) $(focused).focus({ preventScroll: true });
     if (location.pathname === '/admin') { // keep the filter on reload, but not the undo bar
@@ -48,9 +48,23 @@
   }
 
   function submitInBackground(form) {
-    const body = new URLSearchParams(new FormData(form));
+    const upload = form.enctype === 'multipart/form-data', data = new FormData(form);
+    const body = upload ? data : new URLSearchParams(data);
+    const status = form.querySelector('[role="status"]');
+    if (upload) {
+      const input = form.querySelector('[type="file"]');
+      if (input.files[0].size > input.dataset.max) {
+        const alert = form.parentElement.querySelector('.alert');
+        if (alert) alert.remove();
+        status.textContent = 'Esse arquivo passa de 20 MB. Escolha um menor.';
+        form.reset();
+        return;
+      }
+      status.textContent = 'Enviando a música…';
+    }
     queue = queue.then(() => send(form, body)).catch(() => {
-      const saved = $('saved');
+      if (upload) form.reset();
+      const saved = status || $('saved');
       if (saved) saved.textContent = 'Não conseguimos salvar. Confira a internet e tente de novo.';
       else location.reload();
     });
@@ -62,8 +76,8 @@
     submitInBackground(e.target);
   });
   document.addEventListener('change', (e) => {
-    const form = e.target.closest('form[data-auto]');
-    if (!form) return;
+    const form = e.target.form; // also finds fields placed outside their form
+    if (!form || !form.matches('[data-auto]')) return;
     if (form.checkValidity()) submitInBackground(form);
     else if (form.matches('.rename')) form.reset(); // an empty name goes back to the old one
   });

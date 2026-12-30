@@ -80,6 +80,7 @@ func newServer(cfg config, st *store) (*server, error) {
 func (s *server) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /static/", s.serveStatic)
+	mux.HandleFunc("GET /music/{file}", s.serveMusic)
 	mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Write([]byte("User-agent: *\nDisallow: /\n"))
@@ -101,6 +102,8 @@ func (s *server) handler() http.Handler {
 	admin("GET /admin/buffet", s.showBuffet)
 	admin("GET /admin/settings", s.showSettings)
 	admin("POST /admin/settings", s.saveSettings)
+	admin("POST /admin/music", s.uploadMusic)
+	admin("POST /admin/music/delete", s.deleteMusic)
 	admin("POST /admin/logout", s.logout)
 	admin("POST /admin/groups", s.addGroup)
 	admin("POST /admin/groups/{id}/name", s.renameGroup)
@@ -193,7 +196,7 @@ func (s *server) tooMany(w http.ResponseWriter, r *http.Request) {
 func (s *server) limit(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		l := s.generalLimit
-		if strings.HasPrefix(r.URL.Path, "/static/") {
+		if strings.HasPrefix(r.URL.Path, "/static/") || strings.HasPrefix(r.URL.Path, "/music/") {
 			l = s.staticLimit
 		}
 		if !l.Allow(s.clientIP(r)) {
@@ -206,7 +209,11 @@ func (s *server) limit(next http.Handler) http.Handler {
 
 func limitBody(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+		limit := int64(maxBody)
+		if r.URL.Path == "/admin/music" { // read only after the login check
+			limit += maxMusic
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		next.ServeHTTP(w, r)
 	})
 }

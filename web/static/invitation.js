@@ -52,7 +52,7 @@
     Promise.race([
       Promise.allSettled([...wanted, fonts, ready, image('paper.jpg')]),
       new Promise((ok) => setTimeout(ok, 6000)),
-    ]).then(() => { measure(); $('loader').classList.add('done'); pageReady = true; loadMaps(); });
+    ]).then(() => { measure(); $('loader').classList.add('done'); pageReady = true; loadMaps(); if (music) music.preload = 'auto'; });
   }
 
   // Measures the real space and picks mobile, portrait tablet or landscape.
@@ -238,6 +238,44 @@
     if (t > 2100) drawPetals();
   }
 
+  // ---------- background music ----------
+  const music = $('music'), sound = $('sound');
+  let musicWanted = true, musicAway = false, fade = 0;
+
+  function playMusic() {
+    clearInterval(fade);
+    // Fades in to half volume. iPhones ignore this: there only the phone's own buttons set the volume.
+    music.volume = 0;
+    fade = setInterval(() => { music.volume = Math.min(.5, music.volume + .025); if (music.volume >= .5) clearInterval(fade); }, 100);
+    music.play().catch(() => {}); // if refused, the button still starts it
+  }
+
+  function startMusic() {
+    if (!music) return;
+    sound.hidden = false;
+    if (musicWanted && music.paused) playMusic();
+  }
+
+  if (music) {
+    const show = () => {
+      sound.toggleAttribute('data-on', !music.paused);
+      sound.setAttribute('aria-label', music.paused ? 'Tocar a música' : 'Pausar a música');
+    };
+    music.addEventListener('play', show);
+    music.addEventListener('pause', show);
+    music.addEventListener('error', () => { sound.hidden = true; });
+    sound.addEventListener('click', () => {
+      musicWanted = music.paused;
+      if (musicWanted) playMusic(); else music.pause();
+    });
+    // Silent while the page is in the background: another tab, another app or a locked phone.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { musicAway = !music.paused; music.pause(); }
+      else if (musicAway) { musicAway = false; playMusic(); }
+    });
+    addEventListener('pagehide', () => music.pause());
+  }
+
   // ---------- opening and closing ----------
   function finish() {
     clearTimeout(skipTimer); clearTimeout(endTimer); cancelAnimationFrame(raf);
@@ -247,6 +285,7 @@
   openButton.addEventListener('click', () => {
     if (phase !== 'closed' || opening) return;
     opening = true;
+    startMusic(); // browsers only allow sound straight from a tap
     const fallback = setTimeout(() => { if (opening && !sceneReady) finish(); }, 6000);
     ready.then(() => {
       clearTimeout(fallback);

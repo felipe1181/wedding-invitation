@@ -153,7 +153,7 @@ func (s *server) securityHeaders(next http.Handler) http.Handler {
 	csp := strings.Join([]string{
 		"default-src 'none'", "script-src " + script, "frame-src " + frame,
 		"style-src-elem 'self'", "style-src-attr 'unsafe-inline'", "style-src 'self' 'unsafe-inline'",
-		"img-src 'self' data:", "font-src 'self'", "connect-src 'self'",
+		"img-src 'self' data:", "font-src 'self'", "media-src 'self'", "connect-src 'self'",
 		"form-action 'self'", "base-uri 'none'", "frame-ancestors 'none'", "object-src 'none'",
 	}, "; ")
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

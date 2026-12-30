@@ -24,7 +24,9 @@ CREATE TABLE IF NOT EXISTS settings (
 	reception TEXT NOT NULL DEFAULT '',
 	deadline  TEXT NOT NULL DEFAULT '2027-07-15',
 	city      TEXT NOT NULL DEFAULT 'Juazeiro',
-	reception_time TEXT NOT NULL DEFAULT '' -- empty means 2 hours after the ceremony
+	reception_time TEXT NOT NULL DEFAULT '', -- empty means 2 hours after the ceremony
+	music      TEXT NOT NULL DEFAULT '', -- name of the uploaded file, as the couple knows it
+	music_file TEXT NOT NULL DEFAULT ''  -- its name in the data folder
 );
 INSERT OR IGNORE INTO settings (id) VALUES (1);
 CREATE TABLE IF NOT EXISTS groups (
@@ -67,6 +69,7 @@ const (
 
 type settings struct {
 	Bride, Groom, Date, Time, ReceptionTime, City, Ceremony, Reception, Deadline string
+	Music, MusicFile                                                             string
 }
 
 // ReceptionClock returns the chosen reception time or, without one, 2 hours after the ceremony.
@@ -114,7 +117,7 @@ func openStore(path string) (*store, error) {
 
 // addColumns upgrades databases created before these settings existed.
 func addColumns(db *sql.DB) error {
-	for _, c := range [][2]string{{"city", "'Juazeiro'"}, {"reception_time", "''"}} {
+	for _, c := range [][2]string{{"city", "'Juazeiro'"}, {"reception_time", "''"}, {"music", "''"}, {"music_file", "''"}} {
 		var n int
 		if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info('settings') WHERE name = ?`, c[0]).Scan(&n); err != nil {
 			return err
@@ -140,8 +143,8 @@ func newToken() string {
 }
 
 func (s *store) Settings(ctx context.Context) (c settings, err error) {
-	err = s.db.QueryRowContext(ctx, `SELECT bride, groom, date, time, reception_time, city, ceremony, reception, deadline FROM settings WHERE id = 1`).
-		Scan(&c.Bride, &c.Groom, &c.Date, &c.Time, &c.ReceptionTime, &c.City, &c.Ceremony, &c.Reception, &c.Deadline)
+	err = s.db.QueryRowContext(ctx, `SELECT bride, groom, date, time, reception_time, city, ceremony, reception, deadline, music, music_file FROM settings WHERE id = 1`).
+		Scan(&c.Bride, &c.Groom, &c.Date, &c.Time, &c.ReceptionTime, &c.City, &c.Ceremony, &c.Reception, &c.Deadline, &c.Music, &c.MusicFile)
 	return
 }
 
@@ -149,6 +152,22 @@ func (s *store) SaveSettings(ctx context.Context, c settings) error {
 	_, err := s.db.ExecContext(ctx, `UPDATE settings SET bride=?, groom=?, date=?, time=?, reception_time=?, city=?, ceremony=?, reception=?, deadline=? WHERE id = 1`,
 		c.Bride, c.Groom, c.Date, c.Time, c.ReceptionTime, c.City, c.Ceremony, c.Reception, c.Deadline)
 	return err
+}
+
+// SetMusic changes the background music and returns the file it replaces.
+func (s *store) SetMusic(ctx context.Context, name, file string) (old string, err error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback()
+	if err := tx.QueryRowContext(ctx, `SELECT music_file FROM settings WHERE id = 1`).Scan(&old); err != nil {
+		return "", err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE settings SET music = ?, music_file = ? WHERE id = 1`, name, file); err != nil {
+		return "", err
+	}
+	return old, tx.Commit()
 }
 
 func (s *store) guests(ctx context.Context, where string, args ...any) ([]guest, error) {

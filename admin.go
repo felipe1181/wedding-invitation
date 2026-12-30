@@ -247,6 +247,8 @@ type adminPage struct {
 
 	Settings      settings
 	ReceptionNote string
+	MusicError    string
+	MaxMusic      int
 }
 
 // adminPage loads what every tab needs: settings, groups and the answer counts.
@@ -406,6 +408,13 @@ func (s *server) showSettings(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.fail(w, r, err)
 		return
+	}
+	p.MaxMusic = maxMusic
+	switch r.URL.Query().Get("music") {
+	case "type":
+		p.MusicError = "Esse arquivo não é MP3 nem M4A. Escolha outro."
+	case "big":
+		p.MusicError = "Esse arquivo passa de 20 MB. Escolha um menor."
 	}
 	p.ReceptionNote = "Se a hora da recepção ficar em branco, o convite mostra 2 horas depois da cerimônia."
 	if v, ok := p.Settings.ReceptionClock(); ok {

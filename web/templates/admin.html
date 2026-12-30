@@ -96,13 +96,28 @@
 </div>
 </section>
 {{else}}
-<form class="settings" method="post" action="/admin/settings" data-swap data-auto id="settings-form">
+<div class="settings">
+<div class="column">
 <div class="box">
 <h2>Prazo para responder</h2>
-<label class="lg">Data limite<input type="date" name="deadline" value="{{.Settings.Deadline}}" required></label>
+<label class="lg">Data limite<input type="date" name="deadline" form="settings-form" value="{{.Settings.Deadline}}" required></label>
 <p>As pessoas podem responder e mudar de ideia até o fim desse dia. Depois, o convite avisa que o prazo acabou, e quem não respondeu fica na sua lista como “Sem resposta”.</p>
 </div>
-<div class="box">
+<div class="box" id="music" data-live>
+<h2>Música de fundo</h2>
+{{if .MusicError}}<p role="alert" class="alert">{{.MusicError}}</p>{{end}}
+{{if .Settings.MusicFile}}<p class="track">{{or .Settings.Music "Música enviada"}}</p>
+<audio controls preload="none" src="/music/{{.Settings.MusicFile}}"></audio>{{end}}
+<form method="post" action="/admin/music" enctype="multipart/form-data" data-swap data-auto>
+<label>{{if .Settings.MusicFile}}Trocar a música{{else}}Escolher a música{{end}}<input type="file" name="music" id="music-file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" data-max="{{.MaxMusic}}" required></label>
+<p role="status" class="saved"></p>
+<noscript><button type="submit" class="primary">Enviar</button></noscript>
+</form>
+<p>Envie um arquivo MP3 ou M4A de até 20 MB. A música começa quando a pessoa toca no selo, e um botão no convite permite pausar.</p>
+{{if .Settings.MusicFile}}<form method="post" action="/admin/music/delete" data-swap><button type="submit" class="link">Remover a música</button></form>{{end}}
+</div>
+</div>
+<form class="box" method="post" action="/admin/settings" data-swap data-auto id="settings-form">
 <h2>O que aparece no convite</h2>
 <div class="pair">
 <label>Nome da noiva<input type="text" name="bride" value="{{.Settings.Bride}}" maxlength="120" autocomplete="off"></label>
@@ -118,8 +133,8 @@
 <p>A cidade aparece no convite e, junto com o local, define o ponto no mapa.</p>
 <p id="saved" role="status" class="saved"></p>
 <noscript><button type="submit" class="primary">Salvar</button></noscript>
-</div>
 </form>
+</div>
 {{end}}
 </main>
 </body>

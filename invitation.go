@@ -20,6 +20,7 @@ type invitationPage struct {
 	Reception, ReceptionMap, ReceptionTime string
 	ReceptionEmbed                         string
 	ShortDate                              string
+	Music                                  string
 	Open                                   bool
 	Deadline, Remaining                    string
 
@@ -70,6 +71,9 @@ func (s *server) invitationPage(c settings, g group) invitationPage {
 	p.Reception, p.ReceptionAddress = splitPlace(p.Reception)
 	if c.Bride != "" && c.Groom != "" {
 		p.Title = "Casamento de " + c.Bride + " e " + c.Groom
+	}
+	if c.MusicFile != "" {
+		p.Music = "/music/" + c.MusicFile
 	}
 	if c.ReceptionTime != "" {
 		p.ShortDate = "No mesmo dia da cerimônia"

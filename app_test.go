@@ -1,14 +1,17 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -30,7 +33,7 @@ func start(t *testing.T, change func(*config)) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := config{SetupCode: testCode, ClientIPHeader: "Fly-Client-IP"}
+	cfg := config{DataDir: t.TempDir(), SetupCode: testCode, ClientIPHeader: "Fly-Client-IP"}
 	if change != nil {
 		change(&cfg)
 	}
@@ -436,5 +439,72 @@ func TestRenameGroupKeepsLinkAndAnswers(t *testing.T) {
 	after := h.reload("Família Souza")
 	if after.ID != g.ID || after.Token != g.Token || len(after.Guests) != 1 || after.Guests[0].Answer != "yes" {
 		t.Errorf("after rename: %+v", after)
+	}
+}
+
+func (h *harness) upload(c *http.Client, name, content string) (int, string) {
+	h.Helper()
+	var body bytes.Buffer
+	m := multipart.NewWriter(&body)
+	f, _ := m.CreateFormFile("music", name)
+	io.WriteString(f, content)
+	m.Close()
+	res, err := c.Post(h.url+"/admin/music", m.FormDataContentType(), &body)
+	if err != nil {
+		h.Fatal(err)
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(res.Body)
+	return res.StatusCode, string(b)
+}
+
+func TestMusic(t *testing.T) {
+	h := start(t, nil)
+	g, song := h.family("A", "Ana"), "ID3"+strings.Repeat("la", 100_000)
+	files := func() int { list, _ := os.ReadDir(h.app.cfg.DataDir); return len(list) }
+	current := func() settings { c, _ := h.app.store.Settings(context.Background()); return c }
+
+	h.upload(client(), "x.mp3", song)
+	if current().MusicFile != "" || files() != 0 {
+		t.Fatal("a visitor could upload")
+	}
+	c := h.admin()
+	if _, body := h.upload(c, "x.mp3", "<script>alert(1)</script>"); !strings.Contains(body, "não é MP3") {
+		t.Error("a file that is not audio was not refused")
+	}
+	if _, body := h.do(client(), "GET", "/i/"+g.Token, nil); strings.Contains(body, "<audio") {
+		t.Error("player shown without music")
+	}
+	h.upload(c, "../../Nossa música.mp3", song)
+	first := current()
+	if first.Music != "Nossa música.mp3" || files() != 1 {
+		t.Fatalf("after upload: %+v, %d files", first, files())
+	}
+	if _, body := h.do(client(), "GET", "/i/"+g.Token, nil); !strings.Contains(body, `src="/music/`+first.MusicFile) {
+		t.Error("the invitation does not have the music")
+	}
+	if status, part := h.do(client(), "GET", "/music/"+first.MusicFile, nil, "Range", "bytes=0-1"); status != http.StatusPartialContent || part != "ID" {
+		t.Errorf("range request: %d %q", status, part)
+	}
+	for _, p := range []string{"/music/test.db", "/music/..%2Fwedding.db"} {
+		if status, _ := h.do(client(), "GET", p, nil); status != 404 {
+			t.Errorf("%s: %d", p, status)
+		}
+	}
+	h.do(c, "POST", "/admin/settings", url.Values{"bride": {"Ana"}})
+	if current().MusicFile != first.MusicFile {
+		t.Error("saving the settings lost the music")
+	}
+	h.upload(c, "outra.m4a", "\x00\x00\x00\x20ftypM4A rest")
+	if x := current(); !strings.HasSuffix(x.MusicFile, ".m4a") || files() != 1 {
+		t.Errorf("after replacing: %+v, %d files", x, files())
+	}
+	h.do(client(), "POST", "/admin/music/delete", nil)
+	if current().MusicFile == "" {
+		t.Error("a visitor could remove the music")
+	}
+	h.do(c, "POST", "/admin/music/delete", nil)
+	if current().MusicFile != "" || files() != 0 {
+		t.Error("the music was not removed")
 	}
 }

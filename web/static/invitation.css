@@ -104,3 +104,8 @@ body{margin:0}
 .address,.cv .s1 .e3 p,.cv .a5 p{text-wrap:balance}
 .cv .s1 .e3>div{max-width:100%}
 .cv[data-mode="d"] .s1 .e3{box-sizing:border-box;padding-left:24px}
+
+/* Background music: a wax-blue button in the top corner; a line across the note means it is off. */
+#sound{-webkit-tap-highlight-color:transparent;position:absolute;z-index:4;top:calc(22px + env(safe-area-inset-top));right:calc(22px + env(safe-area-inset-right));display:flex;align-items:center;justify-content:center;width:46px;height:46px;padding:0;border:1px solid #F0CC80;border-radius:50%;background:rgba(45,72,101,.9);color:#F5D797;cursor:pointer}
+#sound[hidden]{display:none}
+#sound[data-on] .off{display:none}
