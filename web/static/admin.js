@@ -38,11 +38,20 @@
     const typed = [...document.querySelectorAll('input[id]:not([type="file"]),textarea[id]')]
       .filter((el) => el.form && el.form.action !== form.action && el.value !== el.defaultValue);
     const open = [...document.querySelectorAll('details[open]')].map((d) => d.id);
+    const keep = form.hasAttribute('data-keep') && form.closest('[data-live]'); // so a playing preview goes on
+    if (keep) {
+      for (const el of form.elements) { el.defaultValue = el.value; el.defaultChecked = el.checked; }
+      const status = form.querySelector('[role="status"]');
+      status.textContent = 'Alterações salvas.';
+      setTimeout(() => { status.textContent = ''; }, 2500);
+    }
     for (const old of document.querySelectorAll('[data-live]')) {
+      if (old === keep) continue;
       const fresh = next.getElementById(old.id);
       if (fresh && !fresh.isEqualNode(old)) old.replaceWith(fresh);
     }
     for (const id of open) if ($(id)) $(id).open = true;
+    musicTools();
     for (const el of typed) if ($(el.id)) $(el.id).value = el.value;
     if (focused && document.activeElement === document.body && $(focused)) {
       $(focused).focus({ preventScroll: true });
@@ -88,6 +97,31 @@
     await send(form, body);
   }
 
+  // ---------- where the music starts ----------
+  function musicTools() { // runs again whenever the music box is replaced
+    for (const id of ['music-try', 'music-here']) if ($(id)) $(id).hidden = false;
+  }
+  function checkMusicStart() {
+    const minutes = $('music-minutes'), seconds = $('music-seconds'), track = $('track');
+    const start = Number(minutes.value) * 60 + Number(seconds.value), total = Math.floor(track.duration || 0);
+    seconds.setCustomValidity(total && start >= total ? 'A música tem só ' + Math.floor(total / 60) + ' min e ' + total % 60 + ' s.' : '');
+    return start;
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.id === 'music-try') {
+      const start = checkMusicStart(), track = $('track');
+      if (!e.target.form.reportValidity()) return;
+      track.currentTime = start;
+      track.play().catch(() => {});
+    } else if (e.target.id === 'music-here') {
+      const now = Math.min(3599, Math.floor($('track').currentTime));
+      $('music-minutes').value = Math.floor(now / 60); $('music-seconds').value = now % 60;
+      checkMusicStart();
+      submitInBackground(e.target.form);
+    }
+  });
+  musicTools();
+
   function submitInBackground(form) {
     const upload = form.enctype === 'multipart/form-data', data = new FormData(form);
     const body = upload ? data : new URLSearchParams(data);
@@ -125,6 +159,7 @@
   document.addEventListener('change', (e) => {
     const form = e.target.form; // also finds fields placed outside their form
     if (!form || !form.matches('[data-auto]')) return;
+    if (form.matches('.music-options')) { checkMusicStart(); if (!form.reportValidity()) return; }
     if (form.checkValidity()) submitInBackground(form);
     else if (form.matches('.rename')) form.reset(); // an empty name goes back to the old one
   });

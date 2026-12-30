@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS settings (
 	reception_time TEXT NOT NULL DEFAULT '', -- empty means 2 hours after the ceremony
 	music      TEXT NOT NULL DEFAULT '', -- name of the uploaded file, as the couple knows it
 	music_file TEXT NOT NULL DEFAULT '', -- its name in the data folder
+	music_start TEXT NOT NULL DEFAULT '0', -- second where the music starts
+	music_loop TEXT NOT NULL DEFAULT '1',
 	photo      TEXT NOT NULL DEFAULT '', -- file name in the data folder
 	photo_focus TEXT NOT NULL DEFAULT '50' -- percentage: the part that shows when the arch crops it
 );
@@ -81,6 +83,8 @@ const (
 type settings struct {
 	Bride, Groom, Date, Time, ReceptionTime, City, Ceremony, Reception, Deadline string
 	Music, MusicFile                                                             string
+	MusicStart                                                                   int // seconds
+	MusicLoop                                                                    bool
 	Photo, PhotoFocus                                                            string
 }
 
@@ -153,6 +157,7 @@ func addGuestTokens(db *sql.DB) error {
 func addColumns(db *sql.DB) error {
 	for _, c := range [][3]string{
 		{"settings", "city", "'Juazeiro'"}, {"settings", "reception_time", "''"}, {"settings", "music", "''"}, {"settings", "music_file", "''"},
+		{"settings", "music_start", "'0'"}, {"settings", "music_loop", "'1'"},
 		{"settings", "photo", "''"}, {"settings", "photo_focus", "'50'"},
 		{"guests", "token", "''"}, {"guests", "message", "''"},
 	} {
@@ -181,8 +186,8 @@ func newToken() string {
 }
 
 func (s *store) Settings(ctx context.Context) (c settings, err error) {
-	err = s.db.QueryRowContext(ctx, `SELECT bride, groom, date, time, reception_time, city, ceremony, reception, deadline, music, music_file, photo, photo_focus FROM settings WHERE id = 1`).
-		Scan(&c.Bride, &c.Groom, &c.Date, &c.Time, &c.ReceptionTime, &c.City, &c.Ceremony, &c.Reception, &c.Deadline, &c.Music, &c.MusicFile, &c.Photo, &c.PhotoFocus)
+	err = s.db.QueryRowContext(ctx, `SELECT bride, groom, date, time, reception_time, city, ceremony, reception, deadline, music, music_file, music_start, music_loop, photo, photo_focus FROM settings WHERE id = 1`).
+		Scan(&c.Bride, &c.Groom, &c.Date, &c.Time, &c.ReceptionTime, &c.City, &c.Ceremony, &c.Reception, &c.Deadline, &c.Music, &c.MusicFile, &c.MusicStart, &c.MusicLoop, &c.Photo, &c.PhotoFocus)
 	return
 }
 
@@ -194,7 +199,11 @@ func (s *store) SaveSettings(ctx context.Context, c settings) error {
 
 // SetMusic changes the background music and returns the file it replaces.
 func (s *store) SetMusic(ctx context.Context, name, file string) (old string, err error) {
-	return s.swapFile(ctx, `SELECT music_file FROM settings WHERE id = 1`, `UPDATE settings SET music = ?, music_file = ? WHERE id = 1`, name, file)
+	return s.swapFile(ctx, `SELECT music_file FROM settings WHERE id = 1`, `UPDATE settings SET music = ?, music_file = ?, music_start = '0' WHERE id = 1`, name, file)
+}
+
+func (s *store) SetMusicOptions(ctx context.Context, start int, loop bool) error {
+	return s.one(ctx, `UPDATE settings SET music_start = ?, music_loop = ? WHERE id = 1`, start, loop)
 }
 
 // SetPhoto changes the couple's photo and returns the file it replaces.

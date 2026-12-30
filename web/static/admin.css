@@ -164,3 +164,12 @@ textarea{width:100%;padding:12px;border:1px solid #A9BBCB;background:#fff;font-s
 .box .verse h3{font-size:21px;font-weight:500}
 .box select{height:48px;font-size:18px}
 .box textarea{box-sizing:border-box;border-color:#6F8BA5;border-radius:3px;font-size:18px;resize:vertical}
+
+/* where the music starts and whether it repeats */
+.music-options fieldset{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0;padding:0;border:0}
+.music-options legend{margin-bottom:6px;padding:0}
+.music-options fieldset label{flex-direction:row;align-items:center;gap:6px}
+.music-options input[type="number"]{width:72px}
+.music-options fieldset button{height:48px;padding:0 16px;border:1px solid #33587F;border-radius:3px;background:#FFFDF8;font-size:17px}
+.music-options .check{flex-direction:row;align-items:center;gap:10px;min-height:44px}
+.music-options .check input{flex:none;width:22px;height:22px;accent-color:#33587F}

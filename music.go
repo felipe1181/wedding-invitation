@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -90,6 +91,19 @@ func (s *server) deleteMusic(w http.ResponseWriter, r *http.Request) { s.replace
 func (s *server) replaceMusic(w http.ResponseWriter, r *http.Request, name, file string) {
 	old, err := s.store.SetMusic(r.Context(), name, file)
 	s.uploadDone(w, r, old, file, err)
+}
+
+// musicOptions sets where the music starts and whether it repeats from there.
+func (s *server) musicOptions(w http.ResponseWriter, r *http.Request) {
+	part := func(name string) int {
+		n, _ := strconv.Atoi(r.PostFormValue(name)) // empty means 0
+		return min(max(n, 0), 59)
+	}
+	if err := s.store.SetMusicOptions(r.Context(), 60*part("minutes")+part("seconds"), r.PostFormValue("loop") != ""); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/admin/settings", http.StatusSeeOther)
 }
 
 // uploadDone removes the file that was replaced and goes back to the settings.

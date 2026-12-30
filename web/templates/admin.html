@@ -134,7 +134,18 @@
 <h2>Música de fundo</h2>
 {{if .MusicError}}<p role="alert" class="alert">{{.MusicError}}</p>{{end}}
 {{if .Settings.MusicFile}}<p class="track">{{or .Settings.Music "Música enviada"}}</p>
-<audio controls preload="none" src="/music/{{.Settings.MusicFile}}"></audio>{{end}}
+<audio id="track" controls preload="metadata" src="/music/{{.Settings.MusicFile}}"></audio>
+<form class="music-options" method="post" action="/admin/music/options" data-swap data-auto data-keep>
+<fieldset><legend>Começar em</legend>
+<label><input type="number" name="minutes" id="music-minutes" value="{{.MusicMinutes}}" min="0" max="59" inputmode="numeric" required> min</label>
+<label><input type="number" name="seconds" id="music-seconds" value="{{.MusicSeconds}}" min="0" max="59" inputmode="numeric" required> s</label>
+<button type="button" id="music-try" hidden>Ouvir daqui</button>
+</fieldset>
+<button type="button" class="link" id="music-here" hidden>Usar o ponto em que o player está</button>
+<label class="check"><input type="checkbox" name="loop" id="music-loop" value="1"{{if .Settings.MusicLoop}} checked{{end}}> Repetir quando acabar, voltando para esse ponto</label>
+<p role="status" class="saved"></p>
+<noscript><button type="submit" class="primary">Salvar</button></noscript>
+</form>{{end}}
 <form method="post" action="/admin/music" enctype="multipart/form-data" data-swap data-auto>
 <label>{{if .Settings.MusicFile}}Trocar a música{{else}}Escolher a música{{end}}<input type="file" name="music" id="music-file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" data-max="{{.MaxMusic}}" required></label>
 <p role="status" class="saved"></p>

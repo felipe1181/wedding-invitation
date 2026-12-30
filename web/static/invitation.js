@@ -240,10 +240,14 @@
 
   // ---------- background music ----------
   const music = $('music'), sound = $('sound');
+  const musicStart = music ? Number(music.dataset.start) : 0;
   let musicWanted = true, musicAway = false, fade = 0;
+
+  function rewind() { music.currentTime = musicStart < music.duration ? musicStart : 0; }
 
   function playMusic() {
     clearInterval(fade);
+    if (music.ended) rewind();
     // Fades in to half volume. iPhones ignore this: there only the phone's own buttons set the volume.
     music.volume = 0;
     fade = setInterval(() => { music.volume = Math.min(.5, music.volume + .025); if (music.volume >= .5) clearInterval(fade); }, 100);
@@ -261,6 +265,9 @@
       sound.toggleAttribute('data-on', !music.paused);
       sound.setAttribute('aria-label', music.paused ? 'Tocar a música' : 'Pausar a música');
     };
+    // The address already carries the starting point (#t=), but not every browser follows it.
+    music.addEventListener('loadedmetadata', () => { if (musicStart && Math.abs(music.currentTime - musicStart) > 1) rewind(); });
+    music.addEventListener('ended', () => { if ('loop' in music.dataset) { rewind(); music.play().catch(() => {}); } });
     music.addEventListener('play', show);
     music.addEventListener('pause', show);
     music.addEventListener('error', () => { sound.hidden = true; });

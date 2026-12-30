@@ -506,8 +506,20 @@ func TestMusic(t *testing.T) {
 	if current().MusicFile != first.MusicFile {
 		t.Error("saving the settings lost the music")
 	}
+	if first.MusicStart != 0 || !first.MusicLoop {
+		t.Errorf("default options: %+v", first)
+	}
+	h.do(client(), "POST", "/admin/music/options", url.Values{"minutes": {"9"}}) // not logged in
+	h.do(c, "POST", "/admin/music/options", url.Values{"minutes": {"1"}, "seconds": {"5"}})
+	if _, body := h.do(client(), "GET", "/i/"+g.Token, nil); !strings.Contains(body, first.MusicFile+`#t=65" data-start="65" preload="none"></audio>`) {
+		t.Error("the invitation does not follow the starting point")
+	}
+	h.do(c, "POST", "/admin/music/options", url.Values{"minutes": {"-3"}, "seconds": {"900"}, "loop": {"1"}})
+	if x := current(); x.MusicStart != 59 || !x.MusicLoop {
+		t.Errorf("options out of range: %+v", x)
+	}
 	h.upload(c, "/admin/music", "outra.m4a", "\x00\x00\x00\x20ftypM4A rest")
-	if x := current(); !strings.HasSuffix(x.MusicFile, ".m4a") || files() != 1 {
+	if x := current(); !strings.HasSuffix(x.MusicFile, ".m4a") || x.MusicStart != 0 || files() != 1 {
 		t.Errorf("after replacing: %+v, %d files", x, files())
 	}
 	h.do(client(), "POST", "/admin/music/delete", nil)

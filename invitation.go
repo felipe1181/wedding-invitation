@@ -22,6 +22,8 @@ type invitationPage struct {
 	ReceptionEmbed                         string
 	ShortDate                              string
 	Music                                  string
+	MusicStart                             int
+	MusicLoop                              bool
 	Photo, PhotoFocus                      string
 	Verses                                 [verseSlots][]verse
 	Open                                   bool
@@ -87,7 +89,7 @@ func (s *server) invitationPage(c settings, verses []verse, g group) invitationP
 		p.Photo, p.PhotoFocus = "/photo/"+c.Photo, c.PhotoFocus
 	}
 	if c.MusicFile != "" {
-		p.Music = "/music/" + c.MusicFile
+		p.Music, p.MusicStart, p.MusicLoop = "/music/"+c.MusicFile, c.MusicStart, c.MusicLoop
 	}
 	if c.ReceptionTime != "" {
 		p.ShortDate = "No mesmo dia da cerimônia"

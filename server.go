@@ -105,6 +105,7 @@ func (s *server) handler() http.Handler {
 	admin("POST /admin/settings", s.saveSettings)
 	admin("POST /admin/music", s.uploadMusic)
 	admin("POST /admin/music/delete", s.deleteMusic)
+	admin("POST /admin/music/options", s.musicOptions)
 	admin("POST /admin/photo", s.uploadPhoto)
 	admin("POST /admin/photo/focus", s.focusPhoto)
 	admin("POST /admin/photo/delete", s.deletePhoto)
