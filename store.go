@@ -22,7 +22,8 @@ CREATE TABLE IF NOT EXISTS settings (
 	time      TEXT NOT NULL DEFAULT '',
 	ceremony  TEXT NOT NULL DEFAULT '',
 	reception TEXT NOT NULL DEFAULT '',
-	deadline  TEXT NOT NULL DEFAULT '2027-07-15'
+	deadline  TEXT NOT NULL DEFAULT '2027-07-15',
+	city      TEXT NOT NULL DEFAULT 'Juazeiro'
 );
 INSERT OR IGNORE INTO settings (id) VALUES (1);
 CREATE TABLE IF NOT EXISTS groups (
@@ -64,7 +65,7 @@ const (
 )
 
 type settings struct {
-	Bride, Groom, Date, Time, Ceremony, Reception, Deadline string
+	Bride, Groom, Date, Time, City, Ceremony, Reception, Deadline string
 }
 
 type guest struct {
@@ -95,7 +96,21 @@ func openStore(path string) (*store, error) {
 		db.Close()
 		return nil, err
 	}
+	if err := addCity(db); err != nil {
+		db.Close()
+		return nil, err
+	}
 	return &store{db}, nil
+}
+
+// addCity upgrades databases created before the city could be edited.
+func addCity(db *sql.DB) error {
+	var n int
+	if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info('settings') WHERE name = 'city'`).Scan(&n); err != nil || n > 0 {
+		return err
+	}
+	_, err := db.Exec(`ALTER TABLE settings ADD COLUMN city TEXT NOT NULL DEFAULT 'Juazeiro'`)
+	return err
 }
 
 func (s *store) Close() error                   { return s.db.Close() }
@@ -109,14 +124,14 @@ func newToken() string {
 }
 
 func (s *store) Settings(ctx context.Context) (c settings, err error) {
-	err = s.db.QueryRowContext(ctx, `SELECT bride, groom, date, time, ceremony, reception, deadline FROM settings WHERE id = 1`).
-		Scan(&c.Bride, &c.Groom, &c.Date, &c.Time, &c.Ceremony, &c.Reception, &c.Deadline)
+	err = s.db.QueryRowContext(ctx, `SELECT bride, groom, date, time, city, ceremony, reception, deadline FROM settings WHERE id = 1`).
+		Scan(&c.Bride, &c.Groom, &c.Date, &c.Time, &c.City, &c.Ceremony, &c.Reception, &c.Deadline)
 	return
 }
 
 func (s *store) SaveSettings(ctx context.Context, c settings) error {
-	_, err := s.db.ExecContext(ctx, `UPDATE settings SET bride=?, groom=?, date=?, time=?, ceremony=?, reception=?, deadline=? WHERE id = 1`,
-		c.Bride, c.Groom, c.Date, c.Time, c.Ceremony, c.Reception, c.Deadline)
+	_, err := s.db.ExecContext(ctx, `UPDATE settings SET bride=?, groom=?, date=?, time=?, city=?, ceremony=?, reception=?, deadline=? WHERE id = 1`,
+		c.Bride, c.Groom, c.Date, c.Time, c.City, c.Ceremony, c.Reception, c.Deadline)
 	return err
 }
 

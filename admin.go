@@ -422,6 +422,9 @@ func (s *server) saveSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	text := func(name string) string { return clean(r.PostFormValue(name), 120) }
 	c.Bride, c.Groom, c.Ceremony, c.Reception = text("bride"), text("groom"), text("ceremony"), text("reception")
+	if v := text("city"); v != "" { // the city can change but never be empty
+		c.City = v
+	}
 	if v := r.PostFormValue("date"); v == "" {
 		c.Date = ""
 	} else if _, ok := parseDate(v); ok {

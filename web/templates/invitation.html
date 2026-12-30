@@ -51,7 +51,7 @@
 </div>
 <div style="display: flex; flex-direction: column; align-items: center; gap: 1px">
 <p style="margin: 0; font-size: 18px; letter-spacing: .1em; text-transform: uppercase">{{.Ceremony}}</p>
-<p style="margin: 0; font-style: italic">Juazeiro</p>
+<p style="margin: 0; font-style: italic">{{.City}}</p>
 <a class="see-map" href="{{.CeremonyMap}}" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; min-height: 44px; font-size: 17px; text-underline-offset: 4px">Ver no mapa</a>
 </div>
 <div class="map map-side">
@@ -80,7 +80,7 @@
 <p style="margin: 0">{{.ShortDate}}</p>
 </div>
 <div class="a5" style="display: flex; flex-direction: column; align-items: center; gap: 14px">
-<p style="margin: 0; font-size: 18px; letter-spacing: .1em; text-transform: uppercase">{{.Reception}}<br><span style="letter-spacing: 0; text-transform: none; font-style: italic">Juazeiro</span></p>
+<p style="margin: 0; font-size: 18px; letter-spacing: .1em; text-transform: uppercase">{{.Reception}}<br><span style="letter-spacing: 0; text-transform: none; font-style: italic">{{.City}}</span></p>
 <div class="map map-card">
 <div class="map-frame"><svg width="34" height="44" viewBox="0 0 34 44" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M17 42C7 28 2 23 2 16a15 15 0 0 1 30 0c0 7-5 12-15 26z"></path><circle cx="17" cy="16" r="5"></circle></svg><iframe data-src="{{.ReceptionEmbed}}" title="Mapa do local da recepção" referrerpolicy="no-referrer" allowfullscreen></iframe></div>
 <a href="{{.ReceptionMap}}" target="_blank" rel="noopener noreferrer">Abrir no Google Maps</a>
@@ -100,7 +100,7 @@
 <div class="reveal av" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; padding: 22px 22px 24px; background: #FFFDF8; box-shadow: 0 10px 26px rgba(47,75,105,.17)">
 <svg width="104" height="62" viewBox="0 0 104 62" stroke="#7A5313" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><g fill="#F3DCA8"><path d="M52 58L8 33A51 51 0 0 1 17 21z"></path><path d="M52 58L17 21A51 51 0 0 1 29 12z" fill="#A9C5DC"></path><path d="M52 58L29 12A51 51 0 0 1 44 7z"></path><path d="M52 58L44 7A51 51 0 0 1 60 7z" fill="#A9C5DC"></path><path d="M52 58L60 7A51 51 0 0 1 75 12z"></path><path d="M52 58L75 12A51 51 0 0 1 87 21z" fill="#A9C5DC"></path><path d="M52 58L87 21A51 51 0 0 1 96 33z"></path></g><path d="M52 58L31 46A24 24 0 0 1 73 46z" fill="#40607F" stroke="#2B435E"></path><circle cx="52" cy="57" r="3" fill="#C48A2C"></circle></svg>
 <h3 style="margin: 0; font-weight: 600; font-size: 21px">Um aviso de quem conhece</h3>
-<p style="margin: 0; font-size: 19px; text-wrap: pretty">Juazeiro é muito quente. Capriche na elegância, mas escolha tecidos leves e que respirem.</p>
+<p style="margin: 0; font-size: 19px; text-wrap: pretty">{{.CityName}} é muito quente. Capriche na elegância, mas escolha tecidos leves e que respirem.</p>
 </div>
 </section>
 <section id="presenca" class="sec s4" style="position: relative; zoom: var(--z, 1); min-height: var(--alt, 844px); box-sizing: border-box; padding: 74px 28px 236px; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; border-top: 1px solid rgba(47,75,105,.2)">

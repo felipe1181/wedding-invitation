@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 )
 
-// Juazeiro is UTC-3 and Brazil has no daylight saving time.
+// The wedding is in UTC-3 and Brazil has no daylight saving time.
 var brazil = time.FixedZone("BRT", -3*60*60)
 
 var (
@@ -97,3 +97,11 @@ func clean(s string, max int) string {
 
 // trimWeekday turns "sexta-feira" into "sexta".
 func trimWeekday(s string) string { return strings.TrimSuffix(s, "-feira") }
+
+// cityName drops the state: "Juazeiro, BA", "Juazeiro - BA" and "Juazeiro/BA" become "Juazeiro".
+func cityName(city string) string {
+	for _, sep := range []string{",", "/", " - ", " – ", "("} {
+		city, _, _ = strings.Cut(city, sep)
+	}
+	return strings.TrimSpace(city)
+}

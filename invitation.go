@@ -14,6 +14,7 @@ type invitationPage struct {
 
 	Bride, Groom                           string
 	Weekday, Month, Day, Year, Time        string
+	City, CityName                         string
 	Ceremony, CeremonyMap, CeremonyEmbed   string
 	Reception, ReceptionMap, ReceptionTime string
 	ReceptionEmbed                         string
@@ -35,21 +36,20 @@ func or(v, fallback string) string {
 	return v
 }
 
-func mapQuery(place string) string {
-	query := "Juazeiro"
+func mapQuery(place, city string) string {
 	if place != "" {
-		query = place + ", Juazeiro"
+		city = place + ", " + city
 	}
-	return url.QueryEscape(query)
+	return url.QueryEscape(city)
 }
 
-func mapURL(place string) string {
-	return "https://www.google.com/maps/search/?api=1&query=" + mapQuery(place)
+func mapURL(place, city string) string {
+	return "https://www.google.com/maps/search/?api=1&query=" + mapQuery(place, city)
 }
 
 // mapEmbedURL is Google's free embed, which needs no API key.
-func mapEmbedURL(place string) string {
-	return "https://www.google.com/maps?output=embed&hl=pt-BR&z=16&q=" + mapQuery(place)
+func mapEmbedURL(place, city string) string {
+	return "https://www.google.com/maps?output=embed&hl=pt-BR&z=16&q=" + mapQuery(place, city)
 }
 
 func (s *server) invitationPage(c settings, g group) invitationPage {
@@ -59,8 +59,9 @@ func (s *server) invitationPage(c settings, g group) invitationPage {
 		Bride: or(c.Bride, "Noiva"), Groom: or(c.Groom, "Noivo"),
 		Weekday: "Dia", Month: "Mês", Day: "00", Year: "2027", Time: "Às 00h00", ReceptionTime: "Às 00h00",
 		ShortDate: "No mesmo dia, 2 horas depois da cerimônia",
-		Ceremony:  or(c.Ceremony, "[Local da cerimônia]"), CeremonyMap: mapURL(c.Ceremony), CeremonyEmbed: mapEmbedURL(c.Ceremony),
-		Reception: or(c.Reception, "[Local da recepção]"), ReceptionMap: mapURL(c.Reception), ReceptionEmbed: mapEmbedURL(c.Reception),
+		City:      c.City, CityName: cityName(c.City),
+		Ceremony: or(c.Ceremony, "[Local da cerimônia]"), CeremonyMap: mapURL(c.Ceremony, c.City), CeremonyEmbed: mapEmbedURL(c.Ceremony, c.City),
+		Reception: or(c.Reception, "[Local da recepção]"), ReceptionMap: mapURL(c.Reception, c.City), ReceptionEmbed: mapEmbedURL(c.Reception, c.City),
 		Open: !d.Closed, Deadline: d.Text, Remaining: d.Remaining,
 		Family: g.Name, Guests: g.Guests, Step: "form",
 	}

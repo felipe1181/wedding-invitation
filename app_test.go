@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -312,12 +313,13 @@ func TestPanelEditing(t *testing.T) {
 	if _, body := h.do(c, "GET", "/admin/buffet", nil); !strings.Contains(body, "1. Zé") || !strings.Contains(body, "Todo mundo já respondeu.") {
 		t.Error("buffet list")
 	}
-	_, body := h.do(c, "POST", "/admin/settings", url.Values{"bride": {"Helena"}, "groom": {"Rafael"}, "date": {"2027-08-13"}, "time": {"23:30"}, "deadline": {"garbage"}})
+	_, body := h.do(c, "POST", "/admin/settings", url.Values{"bride": {"Helena"}, "groom": {"Rafael"}, "date": {"2027-08-13"}, "time": {"23:30"}, "deadline": {"garbage"}, "city": {"Petrolina, PE"}, "ceremony": {"Igreja Matriz"}})
+	h.do(c, "POST", "/admin/settings", url.Values{"bride": {"Helena"}, "groom": {"Rafael"}, "date": {"2027-08-13"}, "time": {"23:30"}, "ceremony": {"Igreja Matriz"}, "city": {" "}}) // an empty city is ignored
 	if !strings.Contains(body, "às 01h30") || !strings.Contains(body, "Helena e Rafael") {
 		t.Error("settings page")
 	}
 	_, body = h.do(client(), "GET", "/i/"+g.Token, nil)
-	for _, want := range []string{"Às 23h30", "sexta-feira, 13 de agosto", "15 de julho de 2027", "Faltam 14 dias"} {
+	for _, want := range []string{"Às 23h30", "sexta-feira, 13 de agosto", "15 de julho de 2027", "Faltam 14 dias", ">Petrolina, PE<", "Petrolina é muito quente", "q=Igreja&#43;Matriz%2C&#43;Petrolina%2C&#43;PE"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("invitation is missing %q", want)
 		}
@@ -361,5 +363,30 @@ func TestTurnstileConfig(t *testing.T) {
 	t.Setenv("TURNSTILE_SITE_KEY", "")
 	if _, err := loadConfig(); err == nil {
 		t.Error("secret without site key must be refused")
+	}
+}
+
+func TestOldDatabaseGetsCity(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "old.db")
+	db, err := sql.Open("sqlite", "file:"+path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`CREATE TABLE settings (id INTEGER PRIMARY KEY, bride TEXT NOT NULL DEFAULT '', groom TEXT NOT NULL DEFAULT '', date TEXT NOT NULL DEFAULT '',
+		time TEXT NOT NULL DEFAULT '', ceremony TEXT NOT NULL DEFAULT '', reception TEXT NOT NULL DEFAULT '', deadline TEXT NOT NULL DEFAULT '2027-07-15');
+		INSERT INTO settings (id, bride, ceremony) VALUES (1, 'Helena', 'Capela')`); err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+	for range 2 { // the upgrade must also be safe on the next start
+		st, err := openStore(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err := st.Settings(context.Background())
+		st.Close()
+		if err != nil || c.Bride != "Helena" || c.Ceremony != "Capela" || c.City != "Juazeiro" {
+			t.Fatalf("settings after upgrade: %+v, %v", c, err)
+		}
 	}
 }
