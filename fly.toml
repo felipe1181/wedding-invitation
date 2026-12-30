@@ -1,10 +1,10 @@
 # Replace "app" and BASE_URL if you pick another name (names are global on Fly.io).
-app = "convite-casamento"
+app = "casamento-isabela-felipe"
 primary_region = "iad" # US East: cheapest, and the only region near Brazil offered by the dashboard
 
 [env]
   PORT = "8080"
-  BASE_URL = "https://convite-casamento.fly.dev"
+  BASE_URL = "https://casamento-isabela-felipe.fly.dev"
   CLIENT_IP_HEADER = "Fly-Client-IP"
   TURNSTILE_SITE_KEY = "0x4AAAAAAHJ1RxZwWDZc_GZc" # public by design, bound to the hostname above
   GOMEMLIMIT = "180MiB"

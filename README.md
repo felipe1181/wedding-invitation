@@ -50,8 +50,8 @@ The opening animation in `web/static/invitation.js` is a direct port of the appr
 
 `fly.toml` keeps one 256 MB machine in Virginia (`iad`) always running, with a 1 GB volume and daily snapshots kept for 14 days.
 
-1. If the name `convite-casamento` is taken, change `app` and `BASE_URL` in `fly.toml`.
-2. Create the app: `fly apps create convite-casamento`.
+1. If the name `casamento-isabela-felipe` is taken, change `app` and `BASE_URL` in `fly.toml`.
+2. Create the app: `fly apps create casamento-isabela-felipe`.
 3. In Cloudflare, create a Turnstile widget (Managed mode) for the site's hostname and put its site key in `fly.toml`.
 4. Set the secrets. `openssl rand -base64 24` makes a good setup code; keep it somewhere safe.
 
