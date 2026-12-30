@@ -48,7 +48,7 @@ The opening animation in `web/static/invitation.js` is a direct port of the appr
 
 ## Deploy to Fly.io
 
-`fly.toml` keeps one 256 MB machine in São Paulo always running, with a 1 GB volume and daily snapshots kept for 14 days.
+`fly.toml` keeps one 256 MB machine in Virginia (`iad`) always running, with a 1 GB volume and daily snapshots kept for 14 days.
 
 1. If the name `convite-casamento` is taken, change `app` and `BASE_URL` in `fly.toml`.
 2. Create the app: `fly apps create convite-casamento`.
@@ -76,7 +76,7 @@ Every push to `main` deploys after the tests pass, once the repository has:
 ```sh
 fly volumes list
 fly volumes snapshots list <volume-id>
-fly volumes create data --snapshot-id <snapshot-id> --region gru
+fly volumes create data --snapshot-id <snapshot-id> --region iad
 ```
 
 Then attach the new volume to the machine by redeploying.
